@@ -139,8 +139,8 @@ const Experience = () => {
                             My professional journey
                         </p>
                         <h1
-                            className={`text-3xl sm:text-4xl md:text-5xl font-extrabold tracking-tight ${
-                                isDark ? 'text-white' : 'text-gray-900'
+                            className={`heading-render-hero max-w-4xl ${
+                                isDark ? 'text-white' : 'text-[#111111]'
                             }`}
                         >
                             Career Journey & Technical Growth
@@ -153,8 +153,8 @@ const Experience = () => {
                             }`}
                         />
                         <p
-                            className={`mt-4 text-sm sm:text-base leading-relaxed max-w-2xl ${
-                                isDark ? 'text-gray-300/90' : 'text-gray-600'
+                            className={`subtext-render mt-4 max-w-2xl ${
+                                isDark ? 'text-zinc-400' : 'text-neutral-600'
                             }`}
                         >
                             A journey through professional experiences, software development, continuous learning, and the exploration of intelligent systems.
@@ -165,7 +165,7 @@ const Experience = () => {
                     <section className='flex flex-col gap-6'>
                         <div className='flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b pb-4 border-gray-200 dark:border-gray-800'>
                             <div>
-                                <h2 className={`text-2xl sm:text-3xl font-bold tracking-tight ${isDark ? 'text-white' : 'text-gray-900'}`}>
+                                <h2 className={`heading-render-format text-2xl sm:text-[2rem] leading-[1.15] ${isDark ? 'text-white' : 'text-[#111111]'}`}>
                                     My Journey So Far
                                 </h2>
                                 <p className={`text-xs sm:text-sm mt-1 ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>
@@ -309,7 +309,7 @@ const Experience = () => {
                     <section className='flex flex-col gap-6'>
                         <div className='flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b pb-4 border-gray-200 dark:border-gray-800'>
                             <div>
-                                <h2 className={`text-2xl sm:text-3xl font-bold tracking-tight ${isDark ? 'text-white' : 'text-gray-900'}`}>
+                                <h2 className={`heading-render-format text-2xl sm:text-[2rem] leading-[1.15] ${isDark ? 'text-white' : 'text-[#111111]'}`}>
                                     Beyond Professional Work — Continuous Learning
                                 </h2>
                                 <p className={`text-xs sm:text-sm mt-1 ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>
@@ -393,7 +393,7 @@ const Experience = () => {
                     <section className='flex flex-col gap-6'>
                         <div className='flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b pb-4 border-gray-200 dark:border-gray-800'>
                             <div>
-                                <h2 className={`text-2xl sm:text-3xl font-bold tracking-tight ${isDark ? 'text-white' : 'text-gray-900'}`}>
+                                <h2 className={`heading-render-format text-2xl sm:text-[2rem] leading-[1.15] ${isDark ? 'text-white' : 'text-[#111111]'}`}>
                                     Skills & Technologies
                                 </h2>
                                 <p className={`text-xs sm:text-sm mt-1 ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>
@@ -468,7 +468,7 @@ const Experience = () => {
                                 </span>
                             </div>
 
-                            <h2 className={`text-2xl sm:text-3xl font-bold tracking-tight ${isDark ? 'text-white' : 'text-gray-900'}`}>
+                            <h2 className={`heading-render-format text-2xl sm:text-[2rem] leading-[1.15] ${isDark ? 'text-white' : 'text-[#111111]'}`}>
                                 Where I'm Heading
                             </h2>
 

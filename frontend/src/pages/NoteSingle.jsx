@@ -217,7 +217,7 @@ const NoteSingle = () => {
                             <div className='w-16 h-16 rounded-2xl bg-red-500/10 flex items-center justify-center text-3xl text-red-500 mb-2'>
                                 📄
                             </div>
-                            <h2 className='text-xl font-bold text-gray-900 dark:text-white'>
+                            <h2 className='heading-render-format text-2xl sm:text-3xl leading-snug text-[#111111] dark:text-white'>
                                 Note not found
                             </h2>
                             <p className='text-sm max-w-md'>
@@ -248,7 +248,7 @@ const NoteSingle = () => {
                                 <section className='pt-8 border-0 border-none' id="related-notes-section">
                                     <div className='flex items-center justify-between gap-4 mb-6'>
                                         <div>
-                                            <h3 className={`text-xl font-bold ${dark ? 'text-white' : 'text-gray-900'}`}>
+                                            <h3 className={`heading-render-format text-xl sm:text-2xl leading-snug ${dark ? 'text-white' : 'text-[#111111]'}`}>
                                                 More Deep Dive Notes
                                             </h3>
                                             <p className={`text-xs mt-0.5 ${dark ? 'text-gray-400' : 'text-gray-500'}`}>

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import Navbar from '../components/Navbar'
 import ParticleBackground from '../components/ParticleBackground'
+import NestedVectorGrid from '../components/NestedVectorGrid'
 import { useTheme } from '../context/ThemeContext'
 
 import samirOriginalImg from '../assets/samir_original.jpg'
@@ -59,15 +60,6 @@ const skills = [
     'etc.'
 ]
 
-// 64x64 mask containing 1px major grid lines + 8x8 (8px) sub-grid lines
-const buildGridMaskUri = (subOpacity) =>
-    `url("data:image/svg+xml,${encodeURIComponent(
-        `<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64"><path d="M0.5 0V64 M0 0.5H64" stroke="black" stroke-width="1" fill="none"/><path d="M8.5 0V64 M16.5 0V64 M24.5 0V64 M32.5 0V64 M40.5 0V64 M48.5 0V64 M56.5 0V64 M0 8.5H64 M0 16.5H64 M0 24.5H64 M0 32.5H64 M0 40.5H64 M0 48.5H64 M0 56.5H64" stroke="black" stroke-opacity="${subOpacity}" stroke-width="1" fill="none"/></svg>`
-    )}")`
-
-const ABOUT_GRID_MASK_LIGHT_URI = buildGridMaskUri('0.34')
-const ABOUT_GRID_MASK_DARK_URI = buildGridMaskUri('0.42')
-
 const About = () => {
     const { theme } = useTheme()
     const isDark = theme === 'dark'
@@ -107,28 +99,23 @@ const About = () => {
                 style={{ height: backdropHeight ? `${backdropHeight}px` : '100vh' }}
             />
 
-            {/* Mild nested grid (64px outer boxes each containing 8x8 8px sub-grids) in soft bluish, yellowish & orangish tones */}
+            {/* Pure vector 8x8 nested grid (64px outer boxes) in soft bluish, yellowish & orangish tones */}
             <div
                 aria-hidden='true'
-                className='pointer-events-none absolute top-0 left-0 right-0 z-[1]'
-                style={{
-                    height: backdropHeight ? `${backdropHeight}px` : '100vh',
-                    maskImage: 'linear-gradient(to bottom, rgba(0, 0, 0, 0.85) 0%, rgba(0, 0, 0, 1) 60%, rgba(0, 0, 0, 0) 100%)',
-                    WebkitMaskImage: 'linear-gradient(to bottom, rgba(0, 0, 0, 0.85) 0%, rgba(0, 0, 0, 1) 60%, rgba(0, 0, 0, 0) 100%)',
-                }}
+                className='pointer-events-none absolute top-0 left-0 right-0 z-[1] overflow-hidden'
+                style={{ height: backdropHeight ? `${backdropHeight}px` : '100vh' }}
             >
+                <NestedVectorGrid
+                    isDark={isDark}
+                    cellSize={64}
+                    minorOpacity={isDark ? 0.42 : 0.34}
+                />
                 <div
-                    className='w-full h-full'
+                    className='absolute inset-x-0 bottom-0 h-28 pointer-events-none transition-colors duration-300'
                     style={{
-                        backgroundImage: isDark
-                            ? 'linear-gradient(118deg, rgba(125, 182, 246, 0.20) 0%, rgba(246, 212, 102, 0.185) 32%, rgba(246, 154, 92, 0.195) 64%, rgba(104, 194, 242, 0.20) 100%)'
-                            : 'linear-gradient(118deg, rgba(37, 99, 235, 0.14) 0%, rgba(202, 138, 4, 0.13) 32%, rgba(234, 88, 12, 0.13) 64%, rgba(2, 132, 199, 0.14) 100%)',
-                        maskImage: isDark ? ABOUT_GRID_MASK_DARK_URI : ABOUT_GRID_MASK_LIGHT_URI,
-                        WebkitMaskImage: isDark ? ABOUT_GRID_MASK_DARK_URI : ABOUT_GRID_MASK_LIGHT_URI,
-                        maskSize: '64px 64px',
-                        WebkitMaskSize: '64px 64px',
-                        maskRepeat: 'repeat',
-                        WebkitMaskRepeat: 'repeat',
+                        background: isDark
+                            ? 'linear-gradient(to bottom, rgba(0, 0, 0, 0) 0%, #000000 100%)'
+                            : 'linear-gradient(to bottom, rgba(248, 250, 252, 0) 0%, #f8fafc 100%)',
                     }}
                 />
             </div>
@@ -153,8 +140,7 @@ const About = () => {
                                 Learning one concept at a time
                             </p>
                             <h1
-                                className={`text-3xl sm:text-4xl md:text-5xl font-extrabold tracking-tight ${isDark ? 'text-white' : 'text-gray-900'
-                                    }`}
+                                className={`heading-render-hero ${isDark ? 'text-white' : 'text-[#111111]'}`}
                             >
                                 Building Understanding
                             </h1>
@@ -194,8 +180,7 @@ const About = () => {
 
                                 {/* Author Name & Title */}
                                 <h2
-                                    className={`mt-4 font-bold text-xl sm:text-2xl tracking-tight ${isDark ? 'text-white' : 'text-gray-900'
-                                        }`}
+                                    className={`heading-render-format mt-4 text-2xl sm:text-[1.75rem] leading-tight ${isDark ? 'text-white' : 'text-[#111111]'}`}
                                 >
                                     Samir Singh
                                 </h2>
@@ -243,7 +228,7 @@ const About = () => {
                                         className={`space-y-4 text-sm sm:text-base leading-relaxed ${isDark ? 'text-gray-300/90' : 'text-gray-700'
                                             }`}
                                     >
-                                        <h2 className={`text-xl sm:text-2xl font-bold tracking-tight ${isDark ? 'text-white' : 'text-gray-900'}`}>
+                                        <h2 className={`heading-render-format text-2xl sm:text-[1.85rem] leading-[1.15] ${isDark ? 'text-white' : 'text-[#111111]'}`}>
                                             A little about me
                                         </h2>
                                         <p>
@@ -316,8 +301,7 @@ const About = () => {
                         }`}>
                         <div className='flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-1'>
                             <h2
-                                className={`text-2xl sm:text-3xl font-bold tracking-tight ${isDark ? 'text-white' : 'text-gray-900'
-                                    }`}
+                                className={`heading-render-format text-2xl sm:text-[2rem] leading-[1.15] ${isDark ? 'text-white' : 'text-[#111111]'}`}
                             >
                                 Learning Resources I Follow
                             </h2>

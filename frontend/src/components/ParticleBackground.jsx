@@ -1,6 +1,7 @@
 import { Component, useEffect, useMemo, useRef, useState } from 'react'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
+import { useCrispDpr } from '../utils/display'
 
 const particleVertexShader = /* glsl */ `
   attribute vec2 aPosXY;
@@ -251,6 +252,7 @@ class WebGLErrorBoundary extends Component {
  * from behind the viewer, with a soft bottom fade into the page background.
  */
 const ParticleBackground = ({ isDark = true, className = 'absolute inset-0 z-0', style }) => {
+  const crispDpr = useCrispDpr(2, 3.5, true)
   const [prefersReducedMotion, setPrefersReducedMotion] = useState(() =>
     typeof window !== 'undefined'
       ? window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -273,9 +275,9 @@ const ParticleBackground = ({ isDark = true, className = 'absolute inset-0 z-0',
       {!prefersReducedMotion && (
         <WebGLErrorBoundary fallback={null}>
           <Canvas
-            dpr={[1, 1.5]}
+            dpr={crispDpr}
             gl={{
-              antialias: false,
+              antialias: true,
               alpha: true,
               powerPreference: 'high-performance',
             }}

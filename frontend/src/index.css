@@ -3,6 +3,60 @@
 
 @custom-variant dark (&:where(.dark, .dark *, [data-theme="dark"], [data-theme="dark"] *));
 
+@layer components {
+  .heading-render-format {
+    font-weight: 400;
+    letter-spacing: -0.03em;
+    font-feature-settings: "ss01" on, "cv11" 0;
+  }
+
+  .heading-render-hero {
+    font-size: 2.5rem;
+    line-height: 1.06;
+    font-weight: 400;
+    letter-spacing: -0.03em;
+    font-feature-settings: "ss01" on, "cv11" 0;
+  }
+
+  @media (min-width: 640px) {
+    .heading-render-hero {
+      font-size: 2.9rem;
+    }
+  }
+
+  @media (min-width: 768px) {
+    .heading-render-hero {
+      font-size: 3.5rem;
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .heading-render-hero {
+      font-size: 4.25rem;
+    }
+  }
+
+  @media (min-width: 1280px) {
+    .heading-render-hero {
+      font-size: 4.5rem;
+    }
+  }
+
+  .subtext-render {
+    font-size: 1rem;
+    line-height: 1.55;
+    font-weight: 400;
+    letter-spacing: -0.01em;
+    font-feature-settings: "ss01" on, "cv11" 0;
+  }
+
+  @media (min-width: 768px) {
+    .subtext-render {
+      font-size: 1.0625rem;
+    }
+  }
+}
+
 @theme {
   --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", sans-serif;
   --font-display: "Inter", -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", sans-serif;

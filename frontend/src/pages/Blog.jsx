@@ -150,7 +150,7 @@ const Blog = () => {
                         <LoadingSpinner />
                     ) : !blog ? (
                         <div className={`text-center py-20 ${dark ? 'text-gray-400 bg-gray-900/50 border-gray-700' : 'text-gray-600 bg-white border-gray-200'} rounded-2xl border`}>
-                            <h2 className='text-xl font-bold mb-2'>Blog post not found</h2>
+                            <h2 className={`heading-render-format text-2xl sm:text-3xl leading-snug mb-2 ${dark ? 'text-white' : 'text-[#111111]'}`}>Blog post not found</h2>
                             <p className='text-sm mb-4'>The article you are looking for does not exist or was moved.</p>
                             <Link to='/blogs' className='text-blue-500 hover:underline text-sm font-semibold'>
                                 Browse All Articles →
@@ -177,7 +177,7 @@ const Blog = () => {
                                 />
                             )}
 
-                            <h1 className={`text-xl sm:text-2xl md:text-3xl font-bold leading-snug tracking-tight ${dark ? 'text-white' : 'text-gray-900'}`}>
+                            <h1 className={`heading-render-format text-[1.85rem] sm:text-[2.35rem] md:text-[2.85rem] leading-[1.12] ${dark ? 'text-white' : 'text-[#111111]'}`}>
 
                                 {blog.title}
                             </h1>

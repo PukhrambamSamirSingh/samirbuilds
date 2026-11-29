@@ -1,5 +1,6 @@
 import { useState, useEffect, useMemo, useRef } from "react";
 import { useTheme } from "../context/ThemeContext";
+import { useCrispDpr } from "../utils/display";
 import "./InteractiveMLPlayground.css";
 
 const lessons = [
@@ -742,6 +743,7 @@ function GradientDescentVideoAnimation({ mode = "2d", isLight = false }) {
   const containerRef = useRef(null);
   const canvasRef = useRef(null);
   const cachedSurfaceRef = useRef(null);
+  const canvasDpr = useCrispDpr(3, 5, false);
 
   const duration = dimMode === "3d" ? 8.5 : 10.0;
   const time = useVisibilityAnimationTime(duration, containerRef);
@@ -750,16 +752,16 @@ function GradientDescentVideoAnimation({ mode = "2d", isLight = false }) {
   // Smooth easing helper
   const easeInOut = (t) => (t < 0.5 ? 2 * t * t : -1 + (4 - 2 * t) * t);
 
-  // Cache static 3D contour floor and 1,024 surface quads once per theme/mount
+  // Cache static 3D contour floor and 1,024 surface quads once per theme/mount/DPR
   useEffect(() => {
     if (dimMode !== "3d" || !scene3D || typeof document === "undefined") return;
 
     const { width, height, quads, floorQuad, contourLevels } = scene3D;
-    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const dpr = canvasDpr;
 
     const offscreen = cachedSurfaceRef.current || document.createElement("canvas");
-    offscreen.width = width * dpr;
-    offscreen.height = height * dpr;
+    offscreen.width = Math.round(width * dpr);
+    offscreen.height = Math.round(height * dpr);
     cachedSurfaceRef.current = offscreen;
 
     const octx = offscreen.getContext("2d");
@@ -816,7 +818,7 @@ function GradientDescentVideoAnimation({ mode = "2d", isLight = false }) {
     }
     octx.restore();
     octx.restore();
-  }, [dimMode, scene3D, p]);
+  }, [dimMode, scene3D, p, canvasDpr]);
 
   // 3D Canvas Per-Frame Render Effect (single bitmap blit + animated descent curve)
   useEffect(() => {
@@ -827,11 +829,13 @@ function GradientDescentVideoAnimation({ mode = "2d", isLight = false }) {
     if (!ctx) return;
 
     const { width, height, curvePts } = scene3D;
-    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const dpr = canvasDpr;
+    const targetW = Math.round(width * dpr);
+    const targetH = Math.round(height * dpr);
 
-    if (canvas.width !== width * dpr || canvas.height !== height * dpr) {
-      canvas.width = width * dpr;
-      canvas.height = height * dpr;
+    if (canvas.width !== targetW || canvas.height !== targetH) {
+      canvas.width = targetW;
+      canvas.height = targetH;
     }
 
     ctx.save();
@@ -927,7 +931,7 @@ function GradientDescentVideoAnimation({ mode = "2d", isLight = false }) {
     }
 
     ctx.restore();
-  }, [dimMode, scene3D, time, p]);
+  }, [dimMode, scene3D, time, p, canvasDpr]);
 
   // -----------------------------------------------------------
   // 2D GRADIENT DESCENT LOGIC (Single parameter down parabola)

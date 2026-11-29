@@ -145,7 +145,7 @@ const OtpVerification = ({
                     )}
                 </div>
 
-                <h2 className="text-2xl font-extrabold tracking-tight">
+                <h2 className="heading-render-format text-2xl sm:text-[1.75rem] leading-snug">
                     {purpose === 'signin' ? 'Security Verification' : 'Verify Your Email'}
                 </h2>
                 

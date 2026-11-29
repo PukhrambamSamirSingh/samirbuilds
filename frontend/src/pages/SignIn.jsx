@@ -117,10 +117,10 @@ const SignIn = () => {
             <span className='inline-block self-center md:self-start text-xs font-bold uppercase tracking-widest px-3 py-1 rounded-full bg-blue-500/10 text-blue-500 border border-blue-500/20'>
               Authentication
             </span>
-            <h1 className={`text-3xl sm:text-5xl font-extrabold tracking-tight leading-tight ${dark ? 'text-white' : 'text-gray-900'}`}>
+            <h1 className={`heading-render-hero ${dark ? 'text-white' : 'text-[#111111]'}`}>
               Welcome Back
             </h1>
-            <p className={`${dark ? 'text-gray-400' : 'text-gray-600'} text-sm sm:text-base leading-relaxed`}>
+            <p className={`subtext-render ${dark ? 'text-zinc-400' : 'text-neutral-600'}`}>
               Sign in to manage your deep-dive mathematical notes, experiments, and technical publications on Samir Builds.
             </p>
           </div>
@@ -144,7 +144,7 @@ const SignIn = () => {
               />
             ) : (
               <div className={`w-full max-w-md p-6 sm:p-8 rounded-2xl border ${dark ? 'bg-gray-900/80 border-gray-700 shadow-2xl' : 'bg-white border-gray-200 shadow-xl'}`}>
-                <h2 className={`text-2xl font-bold mb-6 text-center ${dark ? 'text-white' : 'text-gray-900'}`}>
+                <h2 className={`heading-render-format text-2xl sm:text-[1.75rem] leading-snug mb-6 text-center ${dark ? 'text-white' : 'text-[#111111]'}`}>
                   Sign In
                 </h2>
 

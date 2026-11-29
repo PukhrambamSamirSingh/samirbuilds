@@ -18,7 +18,7 @@ const Home = () => {
 
                 {/* Hero takes the initial small viewport height; animations and footer live cleanly below */}
                 <section className="px-4 sm:px-6 md:px-10 lg:px-12 max-w-[1520px] mx-auto w-full min-h-[calc(100svh-76px)] flex flex-col items-center justify-center text-center py-8 sm:py-10">
-                    <div className="max-w-3xl mx-auto flex flex-col items-center">
+                    <div className="max-w-4xl mx-auto flex flex-col items-center">
                         {/* Eyebrow / Kicker badge */}
                         <div
                             className="inline-flex items-center gap-1.5 sm:gap-2.5 px-3 sm:px-5 py-1 sm:py-1.5 rounded-full mb-5 w-fit border transition-all duration-300"
@@ -33,20 +33,20 @@ const Home = () => {
                             </span>
                         </div>
 
-                        {/* Main Headline - Next.js-style crisp tight typography */}
-                        <h1 className={`text-[2.1rem] sm:text-[2.75rem] md:text-[3.1rem] lg:text-[3.25rem] font-bold tracking-[-0.045em] leading-[1.06] mb-5 text-center ${isDark ? 'text-white' : 'text-slate-950'}`}>
-                            <span className="block">
-                                Exploring Code, Design &amp;
+                        {/* Main Headline - Render-style clean regular grotesque typography */}
+                        <h1 className={`heading-render-hero mb-5 text-center ${isDark ? 'text-white' : 'text-[#111111]'}`}>
+                            <span className="sm:block">
+                                Exploring Code, Design &amp;{' '}
                             </span>
-                            <span className="block mt-1">
+                            <span className="sm:block sm:mt-1">
                                 The Math Behind Tech.
                             </span>
                         </h1>
 
                         {/* Centered Paragraph */}
                         <p
-                            className={`text-[15px] sm:text-base md:text-[17px] leading-relaxed font-normal mb-8 max-w-xl text-center ${
-                                isDark ? 'text-zinc-400' : 'text-slate-600'
+                            className={`subtext-render mb-8 max-w-2xl text-center ${
+                                isDark ? 'text-zinc-400' : 'text-neutral-600'
                             }`}
                         >
                             A space where I build projects, explore technology, and understand the ideas behind it. From software development and algorithms to the mathematics behind AI, I document my learning journey, experiments, and discoveries along the way.

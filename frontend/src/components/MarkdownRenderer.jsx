@@ -104,15 +104,15 @@ export default function MarkdownRenderer({ content, className = '' }) {
                     code: CodeBlock,
 
                     h1: ({ children }) => (
-                        <h1 className={`text-xl sm:text-2xl lg:text-[26px] font-bold tracking-tight mt-2 mb-4 leading-snug ${
-                            dark ? 'text-white' : 'text-gray-900'
+                        <h1 className={`heading-render-format text-[1.85rem] sm:text-[2.25rem] md:text-[2.75rem] leading-[1.12] mt-2 mb-4 ${
+                            dark ? 'text-white' : 'text-[#111111]'
                         }`}>
                             {children}
                         </h1>
                     ),
                     h2: ({ children }) => (
-                        <h2 className={`text-xl sm:text-2xl font-bold tracking-tight mt-8 mb-4 leading-snug ${
-                            dark ? 'text-white' : 'text-gray-900'
+                        <h2 className={`heading-render-format text-[1.4rem] sm:text-[1.65rem] md:text-[1.85rem] leading-[1.18] mt-8 mb-4 ${
+                            dark ? 'text-white' : 'text-[#111111]'
                         }`}>
                             {children}
                         </h2>

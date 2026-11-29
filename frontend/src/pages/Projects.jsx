@@ -15,10 +15,10 @@ const Projects = () => {
                 <main className='max-w-[1520px] mx-auto w-full px-4 sm:px-6 md:px-10 lg:px-12 pt-6 md:pt-10 pb-12 md:pb-16 flex flex-col gap-10'>
                     {/* Header */}
                     <div>
-                        <h1 className={`text-3xl sm:text-5xl font-extrabold mb-4 border-b ${isDark ? 'border-gray-800 text-white' : 'border-gray-200 text-gray-900'} pb-4`}>
+                        <h1 className={`heading-render-hero mb-4 border-b ${isDark ? 'border-gray-800 text-white' : 'border-gray-200 text-[#111111]'} pb-4`}>
                             Featured Projects
                         </h1>
-                        <p className={`${isDark ? 'text-gray-300' : 'text-gray-700'} text-sm sm:text-base leading-relaxed max-w-2xl`}>
+                        <p className={`subtext-render max-w-2xl ${isDark ? 'text-zinc-400' : 'text-neutral-600'}`}>
                             A collection of things I build, ideas I explore, and experiments that turn concepts into working software.
                         </p>
                     </div>

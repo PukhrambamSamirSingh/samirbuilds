@@ -82,8 +82,8 @@ const BlogSingle = ({ blog, onDelete, onEdit }) => {
                 )}
 
                 {/* Title */}
-                <h2 className={`text-xl sm:text-2xl font-bold tracking-tight leading-snug hover:text-blue-500 transition-colors ${
-                    dark ? 'text-white' : 'text-gray-900'
+                <h2 className={`heading-render-format text-2xl sm:text-[1.75rem] md:text-[2rem] leading-[1.16] hover:text-blue-500 transition-colors ${
+                    dark ? 'text-white' : 'text-[#111111]'
                 }`}>
                     <Link to={`/blogs/${blog.slug || blog._id}`}>{blog.title}</Link>
                 </h2>

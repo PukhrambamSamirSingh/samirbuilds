@@ -344,7 +344,7 @@ const AdminDashboard = () => {
                                             <FiShield className='text-2xl' />
                                         </div>
                                         <div>
-                                            <h1 className='text-xl sm:text-2xl font-bold tracking-tight'>
+                                            <h1 className='heading-render-format text-2xl sm:text-3xl leading-tight'>
                                                 Admin Dashboard
                                             </h1>
                                             <p className={`text-xs ${dark ? 'text-zinc-400' : 'text-slate-500'}`}>
@@ -562,7 +562,7 @@ const AdminDashboard = () => {
                             <div className='flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b pb-6' style={{ borderColor: dark ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.1)' }}>
                                 <div>
                                     <div className='flex items-center gap-3'>
-                                        <h1 className='text-2xl sm:text-3xl font-extrabold tracking-tight'>
+                                        <h1 className='heading-render-format text-3xl sm:text-4xl md:text-[2.75rem] leading-[1.1]'>
                                             Admin Dashboard
                                         </h1>
                                         <span className='inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20'>
