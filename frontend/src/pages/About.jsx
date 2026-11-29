@@ -60,8 +60,13 @@ const skills = [
 ]
 
 // 64x64 mask containing 1px major grid lines + 8x8 (8px) sub-grid lines
-const ABOUT_GRID_MASK_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64"><path d="M0.5 0V64 M0 0.5H64" stroke="black" stroke-width="1" fill="none"/><path d="M8.5 0V64 M16.5 0V64 M24.5 0V64 M32.5 0V64 M40.5 0V64 M48.5 0V64 M56.5 0V64 M0 8.5H64 M0 16.5H64 M0 24.5H64 M0 32.5H64 M0 40.5H64 M0 48.5H64 M0 56.5H64" stroke="black" stroke-opacity="0.34" stroke-width="1" fill="none"/></svg>`
-const ABOUT_GRID_MASK_URI = `url("data:image/svg+xml,${encodeURIComponent(ABOUT_GRID_MASK_SVG)}")`
+const buildGridMaskUri = (subOpacity) =>
+    `url("data:image/svg+xml,${encodeURIComponent(
+        `<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64"><path d="M0.5 0V64 M0 0.5H64" stroke="black" stroke-width="1" fill="none"/><path d="M8.5 0V64 M16.5 0V64 M24.5 0V64 M32.5 0V64 M40.5 0V64 M48.5 0V64 M56.5 0V64 M0 8.5H64 M0 16.5H64 M0 24.5H64 M0 32.5H64 M0 40.5H64 M0 48.5H64 M0 56.5H64" stroke="black" stroke-opacity="${subOpacity}" stroke-width="1" fill="none"/></svg>`
+    )}")`
+
+const ABOUT_GRID_MASK_LIGHT_URI = buildGridMaskUri('0.34')
+const ABOUT_GRID_MASK_DARK_URI = buildGridMaskUri('0.42')
 
 const About = () => {
     const { theme } = useTheme()
@@ -116,10 +121,10 @@ const About = () => {
                     className='w-full h-full'
                     style={{
                         backgroundImage: isDark
-                            ? 'linear-gradient(118deg, rgba(96, 165, 250, 0.115) 0%, rgba(250, 204, 21, 0.095) 32%, rgba(249, 115, 22, 0.105) 64%, rgba(56, 189, 248, 0.11) 100%)'
+                            ? 'linear-gradient(118deg, rgba(125, 182, 246, 0.20) 0%, rgba(246, 212, 102, 0.185) 32%, rgba(246, 154, 92, 0.195) 64%, rgba(104, 194, 242, 0.20) 100%)'
                             : 'linear-gradient(118deg, rgba(37, 99, 235, 0.14) 0%, rgba(202, 138, 4, 0.13) 32%, rgba(234, 88, 12, 0.13) 64%, rgba(2, 132, 199, 0.14) 100%)',
-                        maskImage: ABOUT_GRID_MASK_URI,
-                        WebkitMaskImage: ABOUT_GRID_MASK_URI,
+                        maskImage: isDark ? ABOUT_GRID_MASK_DARK_URI : ABOUT_GRID_MASK_LIGHT_URI,
+                        WebkitMaskImage: isDark ? ABOUT_GRID_MASK_DARK_URI : ABOUT_GRID_MASK_LIGHT_URI,
                         maskSize: '64px 64px',
                         WebkitMaskSize: '64px 64px',
                         maskRepeat: 'repeat',
