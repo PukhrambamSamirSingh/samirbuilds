@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import { useTheme } from "../context/ThemeContext";
 import "./InteractiveMLPlayground.css";
 
@@ -29,7 +29,6 @@ const ANIMATION_PALETTES = {
     bpNodeLeafText: "#f4f4f5",
     bpMulNote: "#cbd5e1",
     bpFormulaEq: "#e4e4e7",
-    bpGlowStd: 2.5,
     bpIdleMinOpacity: 0.35,
     gdTheta: "#58c4dd",
     gdThetaSoft: "rgba(88, 196, 221, 0.22)",
@@ -49,34 +48,14 @@ const ANIMATION_PALETTES = {
     gdBallFill: "#f97316",
     gdBallStroke: "#ffffff",
     gdCurveOpacity: 0.16,
-    gd3dSurface: {
-      low: [34, 10, 58],
-      mid: [14, 30, 70],
-      high: [12, 88, 112],
-      alpha: 0.94,
-      grid: "rgba(45, 212, 191, 0.35)",
-      gridWidth: 0.5,
-    },
-    gd3dAxisX: "#94a3b8",
-    gd3dAxisY: "#64748b",
-    gd3dAxisZ: "rgba(148, 163, 184, 0.45)",
-    gd3dAxisLabel: "#e2e8f0",
-    gd3dTrail: "rgba(249, 215, 28, 0.4)",
-    gd3dMagenta: "#ff2ea6",
-    gd3dMagentaHalo: "rgba(255, 46, 166, 0.25)",
-    gd3dTheta1: "#facc15",
-    gd3dTheta2: "#00e5ff",
-    gd3dArrowGlow: true,
-    gd3dCardFill: "rgba(16, 17, 22, 0.88)",
-    gd3dCardStroke: "rgba(255, 255, 255, 0.14)",
-    gd3dRuleFill: "rgba(16, 17, 22, 0.88)",
-    gd3dRuleStroke: "rgba(249, 215, 28, 0.35)",
-    gd3dRuleText: "#f9d71c",
+    gd3dMeshLine: "rgba(10, 14, 22, 0.56)",
+    gd3dFloorFill: "rgba(18, 22, 34, 0.52)",
+    gd3dFloorBorder: "rgba(148, 163, 184, 0.25)",
+    gd3dContourAlpha: 0.85,
+    gd3dPathStroke: "#0b0f17",
+    gd3dPathHalo: "rgba(255, 255, 255, 0.72)",
   },
   light: {
-    title: "#0f172a",
-    subTitle: "#0f172a",
-    mutedText: "#475569",
     green: "#15803d",
     greenSoft: "rgba(21, 128, 61, 0.16)",
     bpRimEnd: "rgba(15, 23, 42, 0.20)",
@@ -93,7 +72,6 @@ const ANIMATION_PALETTES = {
     bpNodeLeafText: "#0f172a",
     bpMulNote: "#334155",
     bpFormulaEq: "#0f172a",
-    bpGlowStd: 1.0,
     bpIdleMinOpacity: 0.55,
     gdTheta: "#0284c7",
     gdThetaSoft: "rgba(2, 132, 199, 0.16)",
@@ -113,33 +91,70 @@ const ANIMATION_PALETTES = {
     gdBallFill: "#ea580c",
     gdBallStroke: "#0f172a",
     gdCurveOpacity: 0.14,
-    gd3dSurface: {
-      low: [199, 210, 254],
-      mid: [186, 230, 253],
-      high: [153, 246, 228],
-      alpha: 0.86,
-      grid: "rgba(13, 148, 136, 0.34)",
-      gridWidth: 0.65,
-    },
-    gd3dAxisX: "#475569",
-    gd3dAxisY: "#64748b",
-    gd3dAxisZ: "rgba(71, 85, 105, 0.55)",
-    gd3dAxisLabel: "#0f172a",
-    gd3dTrail: "rgba(217, 119, 6, 0.6)",
-    gd3dMagenta: "#db2777",
-    gd3dMagentaHalo: "rgba(219, 39, 119, 0.22)",
-    gd3dTheta1: "#d97706",
-    gd3dTheta2: "#0284c7",
-    gd3dArrowGlow: false,
-    gd3dCardFill: "rgba(255, 255, 255, 0.92)",
-    gd3dCardStroke: "rgba(15, 23, 42, 0.14)",
-    gd3dRuleFill: "rgba(255, 251, 235, 0.96)",
-    gd3dRuleStroke: "rgba(217, 119, 6, 0.38)",
-    gd3dRuleText: "#b45309",
+    gd3dMeshLine: "rgba(15, 23, 42, 0.50)",
+    gd3dFloorFill: "rgba(255, 255, 255, 0.72)",
+    gd3dFloorBorder: "rgba(15, 23, 42, 0.16)",
+    gd3dContourAlpha: 0.72,
+    gd3dPathStroke: "#111827",
+    gd3dPathHalo: "rgba(255, 255, 255, 0.45)",
   },
 };
 
 const fmt = (n) => Number.isFinite(n) ? (Math.abs(n) < 0.0001 ? "0.0000" : n.toFixed(4)) : "—";
+
+/**
+ * Runs an auto-looping animation clock only while its container is within the
+ * viewport, capping tick rate on compact mobile screens for smoother scrolling.
+ */
+function useVisibilityAnimationTime(duration, containerRef) {
+  const [time, setTime] = useState(0);
+  const [isVisible, setIsVisible] = useState(() => typeof IntersectionObserver === "undefined");
+
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el || typeof IntersectionObserver === "undefined") return undefined;
+    const observer = new IntersectionObserver(
+      ([entry]) => setIsVisible(entry.isIntersecting),
+      { rootMargin: "120px" }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [containerRef]);
+
+  useEffect(() => {
+    if (!isVisible) return undefined;
+
+    const reduced = typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduced) return undefined;
+
+    const isCompact = typeof window !== "undefined" && window.matchMedia("(max-width: 767px)").matches;
+    const minFrameMs = isCompact ? 32 : 16;
+
+    let animId = null;
+    let lastNow = null;
+
+    const tick = (now) => {
+      if (lastNow === null) {
+        lastNow = now;
+      } else {
+        const elapsedMs = now - lastNow;
+        if (elapsedMs >= minFrameMs) {
+          const dt = Math.min(0.1, elapsedMs / 1000);
+          lastNow = now;
+          setTime((prev) => (prev + dt) % duration);
+        }
+      }
+      animId = requestAnimationFrame(tick);
+    };
+
+    animId = requestAnimationFrame(tick);
+    return () => {
+      if (animId !== null) cancelAnimationFrame(animId);
+    };
+  }, [duration, isVisible]);
+
+  return time;
+}
 
 export default function InteractiveMLPlayground({ embedded = false }) {
   const ShellTag = embedded ? "div" : "main";
@@ -172,27 +187,9 @@ export default function InteractiveMLPlayground({ embedded = false }) {
 // -------------------------------------------------------------
 function BackpropVideoAnimation({ isLight = false }) {
   const p = ANIMATION_PALETTES[isLight ? "light" : "dark"];
-  const [time, setTime] = useState(0);
-  const animRef = useRef(null);
-  const lastTimeRef = useRef(null);
-
+  const containerRef = useRef(null);
   const duration = 14.8; // 14.8s complete Manim BackpropScene cycle
-
-  useEffect(() => {
-    const tick = (now) => {
-      if (lastTimeRef.current === null) lastTimeRef.current = now;
-      const dt = (now - lastTimeRef.current) / 1000;
-      lastTimeRef.current = now;
-
-      setTime((prev) => (prev + dt) % duration);
-      animRef.current = requestAnimationFrame(tick);
-    };
-
-    animRef.current = requestAnimationFrame(tick);
-    return () => {
-      if (animRef.current) cancelAnimationFrame(animRef.current);
-    };
-  }, []);
+  const time = useVisibilityAnimationTime(duration, containerRef);
 
   // Smooth cubic ease in-out
   const ease = (p) => (p < 0.5 ? 2 * p * p : -1 + (4 - 2 * p) * p);
@@ -262,7 +259,7 @@ function BackpropVideoAnimation({ isLight = false }) {
   const isBackward = time >= 7.0;
 
   return (
-    <div className="mlp-video-card" style={{ background: "transparent", border: "none", boxShadow: "none" }}>
+    <div ref={containerRef} className="mlp-video-card" style={{ background: "transparent", border: "none", boxShadow: "none" }}>
       {/* Vercel Tree Canvas Viewport */}
       <div className="mlp-video-canvas-wrap" style={{ background: "transparent" }}>
         <svg viewBox="0 0 500 400" preserveAspectRatio="xMidYMid meet" style={{ width: "100%", height: "100%", overflow: "visible" }}>
@@ -279,13 +276,6 @@ function BackpropVideoAnimation({ isLight = false }) {
               <stop offset="50%" stopColor={p.bpRedStart} stopOpacity="0.45" />
               <stop offset="100%" stopColor={p.bpRimEnd} />
             </linearGradient>
-            <filter id="vercelGlow" x="-25%" y="-25%" width="150%" height="150%">
-              <feGaussianBlur stdDeviation={p.bpGlowStd} result="blur" />
-              <feMerge>
-                <feMergeNode in="blur" />
-                <feMergeNode in="SourceGraphic" />
-              </feMerge>
-            </filter>
           </defs>
 
           {/* Top Title */}
@@ -310,19 +300,11 @@ function BackpropVideoAnimation({ isLight = false }) {
             <line x1={edgeMultoLoss.x1} y1={edgeMultoLoss.y1} x2={edgeMultoLoss.x2} y2={edgeMultoLoss.y2} />
           </g>
 
-          {/* Forward glowing blue dashed paths */}
+          {/* Forward glowing blue dashed paths (no SVG blur filter to keep mobile scroll fast) */}
           {forwardArrowsProg > 0.02 && (
             <g opacity={isBackward ? 0.25 : Math.min(1, forwardArrowsProg * 1.4)}>
-              <line
-                x1={edgeXtoMul.x1}
-                y1={edgeXtoMul.y1}
-                x2={f_x_eval.curX}
-                y2={f_x_eval.curY}
-                stroke={p.bpBlueLine}
-                strokeWidth="2"
-                strokeDasharray="5 4"
-                filter="url(#vercelGlow)"
-              />
+              <line x1={edgeXtoMul.x1} y1={edgeXtoMul.y1} x2={f_x_eval.curX} y2={f_x_eval.curY} stroke={p.bpBlueLine} strokeWidth="4.5" strokeOpacity="0.20" />
+              <line x1={edgeXtoMul.x1} y1={edgeXtoMul.y1} x2={f_x_eval.curX} y2={f_x_eval.curY} stroke={p.bpBlueLine} strokeWidth="2" strokeDasharray="5 4" />
               {!isBackward && (
                 <polygon
                   points="-6,-3.5 0,0 -6,3.5"
@@ -331,16 +313,8 @@ function BackpropVideoAnimation({ isLight = false }) {
                 />
               )}
 
-              <line
-                x1={edgeYtoMul.x1}
-                y1={edgeYtoMul.y1}
-                x2={f_y_eval.curX}
-                y2={f_y_eval.curY}
-                stroke={p.bpBlueLine}
-                strokeWidth="2"
-                strokeDasharray="5 4"
-                filter="url(#vercelGlow)"
-              />
+              <line x1={edgeYtoMul.x1} y1={edgeYtoMul.y1} x2={f_y_eval.curX} y2={f_y_eval.curY} stroke={p.bpBlueLine} strokeWidth="4.5" strokeOpacity="0.20" />
+              <line x1={edgeYtoMul.x1} y1={edgeYtoMul.y1} x2={f_y_eval.curX} y2={f_y_eval.curY} stroke={p.bpBlueLine} strokeWidth="2" strokeDasharray="5 4" />
               {!isBackward && (
                 <polygon
                   points="-6,-3.5 0,0 -6,3.5"
@@ -353,16 +327,8 @@ function BackpropVideoAnimation({ isLight = false }) {
 
           {forwardZProg > 0.02 && (
             <g opacity={isBackward ? 0.25 : Math.min(1, forwardZProg * 1.4)}>
-              <line
-                x1={edgeMultoLoss.x1}
-                y1={edgeMultoLoss.y1}
-                x2={f_z_eval.curX}
-                y2={f_z_eval.curY}
-                stroke={p.bpBlueLine}
-                strokeWidth="2"
-                strokeDasharray="5 4"
-                filter="url(#vercelGlow)"
-              />
+              <line x1={edgeMultoLoss.x1} y1={edgeMultoLoss.y1} x2={f_z_eval.curX} y2={f_z_eval.curY} stroke={p.bpBlueLine} strokeWidth="4.5" strokeOpacity="0.20" />
+              <line x1={edgeMultoLoss.x1} y1={edgeMultoLoss.y1} x2={f_z_eval.curX} y2={f_z_eval.curY} stroke={p.bpBlueLine} strokeWidth="2" strokeDasharray="5 4" />
               {!isBackward && (
                 <polygon
                   points="-6,-3.5 0,0 -6,3.5"
@@ -376,16 +342,8 @@ function BackpropVideoAnimation({ isLight = false }) {
           {/* Backward glowing coral dashed gradient paths */}
           {backZProg > 0.02 && (
             <g opacity={Math.min(1, backZProg * 1.4)}>
-              <line
-                x1={edgeMultoLoss.x2}
-                y1={edgeMultoLoss.y2}
-                x2={b_z_eval.curX}
-                y2={b_z_eval.curY}
-                stroke={p.bpRedStart}
-                strokeWidth="2.2"
-                strokeDasharray="5 4"
-                filter="url(#vercelGlow)"
-              />
+              <line x1={edgeMultoLoss.x2} y1={edgeMultoLoss.y2} x2={b_z_eval.curX} y2={b_z_eval.curY} stroke={p.bpRedStart} strokeWidth="4.5" strokeOpacity="0.22" />
+              <line x1={edgeMultoLoss.x2} y1={edgeMultoLoss.y2} x2={b_z_eval.curX} y2={b_z_eval.curY} stroke={p.bpRedStart} strokeWidth="2.2" strokeDasharray="5 4" />
               <polygon
                 points="-6,-3.5 0,0 -6,3.5"
                 fill={p.bpRedArrow}
@@ -399,32 +357,16 @@ function BackpropVideoAnimation({ isLight = false }) {
 
           {backInputsProg > 0.02 && (
             <g opacity={Math.min(1, backInputsProg * 1.4)}>
-              <line
-                x1={edgeXtoMul.x2}
-                y1={edgeXtoMul.y2}
-                x2={b_x_eval.curX}
-                y2={b_x_eval.curY}
-                stroke={p.bpRedStart}
-                strokeWidth="2.2"
-                strokeDasharray="5 4"
-                filter="url(#vercelGlow)"
-              />
+              <line x1={edgeXtoMul.x2} y1={edgeXtoMul.y2} x2={b_x_eval.curX} y2={b_x_eval.curY} stroke={p.bpRedStart} strokeWidth="4.5" strokeOpacity="0.22" />
+              <line x1={edgeXtoMul.x2} y1={edgeXtoMul.y2} x2={b_x_eval.curX} y2={b_x_eval.curY} stroke={p.bpRedStart} strokeWidth="2.2" strokeDasharray="5 4" />
               <polygon
                 points="-6,-3.5 0,0 -6,3.5"
                 fill={p.bpRedArrow}
                 transform={`translate(${b_x_eval.curX}, ${b_x_eval.curY}) rotate(${b_x_eval.angle})`}
               />
 
-              <line
-                x1={edgeYtoMul.x2}
-                y1={edgeYtoMul.y2}
-                x2={b_y_eval.curX}
-                y2={b_y_eval.curY}
-                stroke={p.bpRedStart}
-                strokeWidth="2.2"
-                strokeDasharray="5 4"
-                filter="url(#vercelGlow)"
-              />
+              <line x1={edgeYtoMul.x2} y1={edgeYtoMul.y2} x2={b_y_eval.curX} y2={b_y_eval.curY} stroke={p.bpRedStart} strokeWidth="4.5" strokeOpacity="0.22" />
+              <line x1={edgeYtoMul.x2} y1={edgeYtoMul.y2} x2={b_y_eval.curX} y2={b_y_eval.curY} stroke={p.bpRedStart} strokeWidth="2.2" strokeDasharray="5 4" />
               <polygon
                 points="-6,-3.5 0,0 -6,3.5"
                 fill={p.bpRedArrow}
@@ -517,106 +459,375 @@ function BackpropVideoAnimation({ isLight = false }) {
   );
 }
 
-const FACTOR_3D = 1 - 0.44 * 0.8; // 0.648
+const JET_STOPS = [
+  { t: 0.0, rgb: [38, 62, 184] },
+  { t: 0.16, rgb: [45, 128, 224] },
+  { t: 0.34, rgb: [70, 200, 186] },
+  { t: 0.5, rgb: [168, 222, 92] },
+  { t: 0.66, rgb: [252, 212, 56] },
+  { t: 0.84, rgb: [242, 102, 34] },
+  { t: 1.0, rgb: [162, 18, 24] },
+];
+
+function sampleJetColor(t, shade = 1) {
+  const clamped = Math.max(0, Math.min(1, t));
+  for (let i = 0; i < JET_STOPS.length - 1; i++) {
+    const a = JET_STOPS[i];
+    const b = JET_STOPS[i + 1];
+    if (clamped <= b.t) {
+      const f = (clamped - a.t) / (b.t - a.t);
+      const r = Math.min(255, Math.round((a.rgb[0] + (b.rgb[0] - a.rgb[0]) * f) * shade));
+      const g = Math.min(255, Math.round((a.rgb[1] + (b.rgb[1] - a.rgb[1]) * f) * shade));
+      const bl = Math.min(255, Math.round((a.rgb[2] + (b.rgb[2] - a.rgb[2]) * f) * shade));
+      return [r, g, bl];
+    }
+  }
+  const last = JET_STOPS[JET_STOPS.length - 1].rgb;
+  return [Math.min(255, Math.round(last[0] * shade)), Math.min(255, Math.round(last[1] * shade)), Math.min(255, Math.round(last[2] * shade))];
+}
+
+function surfaceZ3D(u, v) {
+  const backSlope = 0.42 * (v + 2.15);
+  const peakRedBack = 1.18 * Math.exp(-((u + 1.85) ** 2 + (v - 1.8) ** 2) / 3.2);
+  const peakRightRim = 0.78 * Math.exp(-((u - 2.1) ** 2 + (v - 1.35) ** 2) / 2.1);
+  const saddleMid = 0.34 * Math.exp(-((u - 0.35) ** 2 + (v - 0.25) ** 2) / 0.85);
+  const valleyLeftMain = -1.35 * Math.exp(-((u + 0.15) ** 2 + (v + 0.85) ** 2) / 0.72);
+  const valleyRightSecond = -1.32 * Math.exp(-((u - 1.35) ** 2 + (v + 0.55) ** 2) / 0.65);
+  const edgeRipple = 0.2 * Math.sin(u * 1.65 + 0.5) * Math.cos(v * 1.35 - 0.2);
+  return backSlope + peakRedBack + peakRightRim + saddleMid + valleyLeftMain + valleyRightSecond + edgeRipple;
+}
+
+const CONTOUR_CASES = [
+  [],
+  [[3, 0]],
+  [[0, 1]],
+  [[3, 1]],
+  [[1, 2]],
+  [[3, 0], [1, 2]],
+  [[0, 2]],
+  [[3, 2]],
+  [[3, 2]],
+  [[0, 2]],
+  [[0, 1], [2, 3]],
+  [[1, 2]],
+  [[3, 1]],
+  [[0, 1]],
+  [[3, 0]],
+  [],
+];
+
+function catmullRomPoint(p0, p1, p2, p3, t) {
+  const t2 = t * t;
+  const t3 = t2 * t;
+  return [
+    0.5 * (2 * p1[0] + (-p0[0] + p2[0]) * t + (2 * p0[0] - 5 * p1[0] + 4 * p2[0] - p3[0]) * t2 + (-p0[0] + 3 * p1[0] - 3 * p2[0] + p3[0]) * t3),
+    0.5 * (2 * p1[1] + (-p0[1] + p2[1]) * t + (2 * p0[1] - 5 * p1[1] + 4 * p2[1] - p3[1]) * t2 + (-p0[1] + 3 * p1[1] - 3 * p2[1] + p3[1]) * t3),
+  ];
+}
+
+function buildLandscapeScene3D() {
+  const width = 560;
+  const height = 450;
+  const theta = (-44 * Math.PI) / 180;
+  const phi = (58 * Math.PI) / 180;
+  const cosT = Math.cos(theta);
+  const sinT = Math.sin(theta);
+  const cosP = Math.cos(phi);
+  const sinP = Math.sin(phi);
+
+  const project = (x, y, z) => {
+    const xCam = -x * sinT + y * cosT;
+    const yCam = (-x * cosT - y * sinT) * cosP + z * sinP;
+    const zCam = (x * cosT + y * sinT) * sinP + z * cosP;
+    const scale = 58;
+    return {
+      x: width / 2 + xCam * scale * 1.12,
+      y: height / 2 - (yCam - 0.5) * scale,
+      depth: zCam,
+    };
+  };
+
+  const minU = -2.3;
+  const maxU = 2.3;
+  const minV = -2.15;
+  const maxV = 2.15;
+
+  // Sample heights to normalize Jet colormap across exact surface range
+  const surfN = 32;
+  const du = (maxU - minU) / surfN;
+  const dv = (maxV - minV) / surfN;
+  let zMin = Infinity;
+  let zMax = -Infinity;
+  const zGrid = [];
+  for (let i = 0; i <= surfN; i++) {
+    const row = [];
+    const u = minU + i * du;
+    for (let j = 0; j <= surfN; j++) {
+      const z = surfaceZ3D(u, minV + j * dv);
+      if (z < zMin) zMin = z;
+      if (z > zMax) zMax = z;
+      row.push(z);
+    }
+    zGrid.push(row);
+  }
+  const zSpan = zMax - zMin || 1;
+
+  // Surface quads sorted back-to-front by camera depth
+  const quads = [];
+  for (let i = 0; i < surfN; i++) {
+    const u0 = minU + i * du;
+    const u1 = u0 + du;
+    for (let j = 0; j < surfN; j++) {
+      const v0 = minV + j * dv;
+      const v1 = v0 + dv;
+      const z00 = zGrid[i][j];
+      const z10 = zGrid[i + 1][j];
+      const z11 = zGrid[i + 1][j + 1];
+      const z01 = zGrid[i][j + 1];
+
+      const p00 = project(u0, v0, z00);
+      const p10 = project(u1, v0, z10);
+      const p11 = project(u1, v1, z11);
+      const p01 = project(u0, v1, z01);
+
+      const avgZ = (z00 + z10 + z11 + z01) / 4;
+      const tNorm = (avgZ - zMin) / zSpan;
+
+      // Directional surface shading based on gradient slope for crisp 3D depth
+      const dzdu = (z10 - z00 + z11 - z01) / (2 * du);
+      const dzdv = (z01 - z00 + z11 - z10) / (2 * dv);
+      const shade = Math.max(0.84, Math.min(1.06, 0.96 - dzdu * 0.045 + dzdv * 0.035));
+      const [r, g, b] = sampleJetColor(tNorm, shade);
+
+      quads.push({
+        pts: [p00, p10, p11, p01],
+        depth: (p00.depth + p10.depth + p11.depth + p01.depth) / 4,
+        fill: `rgb(${r}, ${g}, ${b})`,
+      });
+    }
+  }
+  quads.sort((a, b) => a.depth - b.depth);
+
+  // Contour projection floor plane below surface
+  const contourZ = -1.55;
+  const floorQuad = [
+    project(minU, minV, contourZ),
+    project(maxU, minV, contourZ),
+    project(maxU, maxV, contourZ),
+    project(minU, maxV, contourZ),
+  ];
+
+  // Marching Squares iso-contour segments on the floor plane
+  const contN = 42;
+  const cdu = (maxU - minU) / contN;
+  const cdv = (maxV - minV) / contN;
+  const cGrid = [];
+  for (let i = 0; i <= contN; i++) {
+    const row = [];
+    const u = minU + i * cdu;
+    for (let j = 0; j <= contN; j++) {
+      row.push(surfaceZ3D(u, minV + j * cdv));
+    }
+    cGrid.push(row);
+  }
+
+  const contourLevels = [];
+  const levelCount = 16;
+  const interp = (a, b, za, zb, lvl) => a + (b - a) * Math.max(0, Math.min(1, (lvl - za) / (zb - za || 1e-6)));
+
+  for (let l = 1; l < levelCount; l++) {
+    const tLevel = l / levelCount;
+    const lvl = zMin + tLevel * zSpan;
+    const [r, g, b] = sampleJetColor(tLevel, 0.96);
+    const segments = [];
+
+    for (let i = 0; i < contN; i++) {
+      const u0 = minU + i * cdu;
+      const u1 = u0 + cdu;
+      for (let j = 0; j < contN; j++) {
+        const v0 = minV + j * cdv;
+        const v1 = v0 + cdv;
+        const z0 = cGrid[i][j];
+        const z1 = cGrid[i + 1][j];
+        const z2 = cGrid[i + 1][j + 1];
+        const z3 = cGrid[i][j + 1];
+
+        const mask = (z0 >= lvl ? 1 : 0) | (z1 >= lvl ? 2 : 0) | (z2 >= lvl ? 4 : 0) | (z3 >= lvl ? 8 : 0);
+        const edges = CONTOUR_CASES[mask];
+        if (!edges.length) continue;
+
+        const edgePt = (edge) => {
+          if (edge === 0) return project(interp(u0, u1, z0, z1, lvl), v0, contourZ);
+          if (edge === 1) return project(u1, interp(v0, v1, z1, z2, lvl), contourZ);
+          if (edge === 2) return project(interp(u1, u0, z2, z3, lvl), v1, contourZ);
+          return project(u0, interp(v1, v0, z3, z0, lvl), contourZ);
+        };
+
+        for (const [eA, eB] of edges) {
+          segments.push([edgePt(eA), edgePt(eB)]);
+        }
+      }
+    }
+    contourLevels.push({ color: `${r}, ${g}, ${b}`, segments });
+  }
+
+  // Smooth winding descent trajectory hugging the 3D surface from red peak into left blue valley
+  const ctrl = [
+    [-1.45, 1.48],
+    [-1.3, 1.36],
+    [-0.55, 1.15],
+    [0.52, 1.02],
+    [1.12, 0.45],
+    [0.88, -0.22],
+    [0.24, -0.68],
+    [-0.24, -0.72],
+    [-0.4, -0.58],
+  ];
+  const curvePts = [];
+  const segCount = ctrl.length - 3;
+  const samplesPerSeg = 14;
+  for (let s = 0; s < segCount; s++) {
+    for (let k = 0; k < samplesPerSeg; k++) {
+      const [u, v] = catmullRomPoint(ctrl[s], ctrl[s + 1], ctrl[s + 2], ctrl[s + 3], k / samplesPerSeg);
+      curvePts.push(project(u, v, surfaceZ3D(u, v) + 0.055));
+    }
+  }
+  const [uEnd, vEnd] = ctrl[ctrl.length - 2];
+  curvePts.push(project(uEnd, vEnd, surfaceZ3D(uEnd, vEnd) + 0.055));
+
+  return { width, height, quads, floorQuad, contourLevels, curvePts };
+}
+
+// Precomputed 2D plot geometry so animation frames avoid regenerating parabola path strings
+const INITIAL_THETA_2D = 0.45;
+const TARGET_THETA_2D = 2.65;
+const AXIS_LEFT_2D = 54;
+const AXIS_RIGHT_2D = 468;
+const AXIS_Y_2D = 334;
+const TOP_Y_2D = 104;
+const MAX_LOSS_2D = 6.8;
+const THETA_MIN_2D = -0.2;
+const THETA_MAX_2D = 3.8;
+const SCALE_X_2D = (AXIS_RIGHT_2D - AXIS_LEFT_2D) / (THETA_MAX_2D - THETA_MIN_2D);
+const SCALE_Y_2D = (AXIS_Y_2D - TOP_Y_2D) / MAX_LOSS_2D;
+const SCALE_FACTOR_2D = SCALE_Y_2D / SCALE_X_2D;
+
+const mapX2D = (t) => AXIS_LEFT_2D + ((t - THETA_MIN_2D) / (THETA_MAX_2D - THETA_MIN_2D)) * (AXIS_RIGHT_2D - AXIS_LEFT_2D);
+const mapY2D = (l) => AXIS_Y_2D - (Math.min(MAX_LOSS_2D, l) / MAX_LOSS_2D) * (AXIS_Y_2D - TOP_Y_2D);
+const TARGET_X_2D = mapX2D(TARGET_THETA_2D);
+
+function buildCurve2D() {
+  const pts = [];
+  for (let t = -0.15; t <= 3.7; t += 0.05) {
+    const l = (t - TARGET_THETA_2D) ** 2;
+    if (l <= MAX_LOSS_2D + 0.3) {
+      pts.push(`${mapX2D(t).toFixed(1)},${mapY2D(l).toFixed(1)}`);
+    }
+  }
+  const pathD2D = `M ${pts.join(" L ")}`;
+  const first = pts[0].split(",");
+  const last = pts[pts.length - 1].split(",");
+  const fillD2D = `${pathD2D} L ${last[0]},${AXIS_Y_2D} L ${first[0]},${AXIS_Y_2D} Z`;
+  return { pathD2D, fillD2D };
+}
+
+const CURVE_2D_PATH = buildCurve2D();
 
 // -------------------------------------------------------------
-// Lesson 01 & 02: Gradient Descent Animated Video Simulation (2D or 3D Manim)
+// Lesson 01 & 02: Gradient Descent Animated Simulation (2D or 3D Surface)
 // -------------------------------------------------------------
 function GradientDescentVideoAnimation({ mode = "2d", isLight = false }) {
   const p = ANIMATION_PALETTES[isLight ? "light" : "dark"];
   const dimMode = mode;
-  const [time, setTime] = useState(0);
-  const animRef = useRef(null);
-  const lastTimeRef = useRef(null);
+  const containerRef = useRef(null);
   const canvasRef = useRef(null);
+  const cachedSurfaceRef = useRef(null);
 
-  // 3D Interactive camera drag state
-  const [userCamera, setUserCamera] = useState(null); // { theta, phi } or null
-  const isDraggingRef = useRef(false);
-  const dragStartRef = useRef({ x: 0, y: 0, theta: 0, phi: 0 });
-
-  const duration = dimMode === "3d" ? 15.0 : 10.0;
-
-  useEffect(() => {
-    const tick = (now) => {
-      if (lastTimeRef.current === null) lastTimeRef.current = now;
-      const dt = (now - lastTimeRef.current) / 1000;
-      lastTimeRef.current = now;
-
-      setTime((prev) => (prev + dt) % duration);
-      animRef.current = requestAnimationFrame(tick);
-    };
-
-    animRef.current = requestAnimationFrame(tick);
-    return () => {
-      if (animRef.current) cancelAnimationFrame(animRef.current);
-    };
-  }, [duration]);
+  const duration = dimMode === "3d" ? 8.5 : 10.0;
+  const time = useVisibilityAnimationTime(duration, containerRef);
+  const scene3D = useMemo(() => (dimMode === "3d" ? buildLandscapeScene3D() : null), [dimMode]);
 
   // Smooth easing helper
-  const easeInOut = (p) => (p < 0.5 ? 2 * p * p : -1 + (4 - 2 * p) * p);
+  const easeInOut = (t) => (t < 0.5 ? 2 * t * t : -1 + (4 - 2 * t) * t);
 
-  // -----------------------------------------------------------
-  // 3D MANIM GRADIENT DESCENT LOGIC & MATHEMATICS
-  // L(θ₁, θ₂) = 0.22 * (θ₁² + θ₂²)
-  // Position tracker: starts at t = 2.3
-  // θ₁ = 0.8 * t, θ₂ = 0.65 * t
-  // Learning rate η = 0.8, factor = 1 - 0.44 * 0.8 = 0.648
-  // 9 update steps between 5.5s and 11.35s (0.65s per step)
-  // -----------------------------------------------------------
-  const factor = FACTOR_3D;
-
-  // Compute position parameter t(time)
-  const getPositionT = (t) => {
-    if (t < 3.5) return 2.3;
-    if (t >= 11.35) return 2.3 * Math.pow(factor, 9);
-
-    const stepFloat = (t - 3.5) / 0.87;
-    const currentStep = Math.min(8, Math.floor(stepFloat));
-    const stepFrac = stepFloat - currentStep;
-    const smoothFrac = easeInOut(Math.max(0, Math.min(1, stepFrac)));
-
-    const startVal = 2.3 * Math.pow(factor, currentStep);
-    const endVal = 2.3 * Math.pow(factor, currentStep + 1);
-    return startVal + (endVal - startVal) * smoothFrac;
-  };
-
-  const posT = getPositionT(time);
-  const theta1 = 0.8 * posT;
-  const theta2 = 0.65 * posT;
-  const loss3D = 0.22 * (theta1 * theta1 + theta2 * theta2);
-
-  const stepCount =
-    time < 3.5
-      ? 0
-      : time >= 11.35
-      ? 9
-      : Math.min(9, Math.floor((time - 3.5) / 0.87) + 1);
-
-  // Animated camera theta: -45 deg to -30 deg at the end
-  let baseCameraTheta = (-45 * Math.PI) / 180;
-  if (time >= 12.35 && time <= 13.85) {
-    const rotProg = (time - 12.35) / 1.5;
-    const smoothRot = easeInOut(Math.max(0, Math.min(1, rotProg)));
-    baseCameraTheta = ((-45 + 15 * smoothRot) * Math.PI) / 180;
-  } else if (time > 13.85) {
-    baseCameraTheta = (-30 * Math.PI) / 180;
-  }
-
-  const cameraTheta = userCamera ? userCamera.theta : baseCameraTheta;
-  const cameraPhi = userCamera ? userCamera.phi : (58 * Math.PI) / 180;
-
-  // 3D Canvas Render Effect
+  // Cache static 3D contour floor and 1,024 surface quads once per theme/mount
   useEffect(() => {
-    if (dimMode !== "3d") return;
+    if (dimMode !== "3d" || !scene3D || typeof document === "undefined") return;
+
+    const { width, height, quads, floorQuad, contourLevels } = scene3D;
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+
+    const offscreen = cachedSurfaceRef.current || document.createElement("canvas");
+    offscreen.width = width * dpr;
+    offscreen.height = height * dpr;
+    cachedSurfaceRef.current = offscreen;
+
+    const octx = offscreen.getContext("2d");
+    if (!octx) return;
+
+    octx.save();
+    octx.scale(dpr, dpr);
+    octx.clearRect(0, 0, width, height);
+
+    // 1. Contour Floor Base Plane
+    octx.save();
+    octx.beginPath();
+    octx.moveTo(floorQuad[0].x, floorQuad[0].y);
+    octx.lineTo(floorQuad[1].x, floorQuad[1].y);
+    octx.lineTo(floorQuad[2].x, floorQuad[2].y);
+    octx.lineTo(floorQuad[3].x, floorQuad[3].y);
+    octx.closePath();
+    octx.fillStyle = p.gd3dFloorFill;
+    octx.fill();
+    octx.strokeStyle = p.gd3dFloorBorder;
+    octx.lineWidth = 1;
+    octx.stroke();
+
+    // Marching Squares iso-contour rings on floor
+    octx.lineWidth = 0.9;
+    for (const lvl of contourLevels) {
+      if (!lvl.segments.length) continue;
+      octx.strokeStyle = `rgba(${lvl.color}, ${p.gd3dContourAlpha})`;
+      octx.beginPath();
+      for (const [ptA, ptB] of lvl.segments) {
+        octx.moveTo(ptA.x, ptA.y);
+        octx.lineTo(ptB.x, ptB.y);
+      }
+      octx.stroke();
+    }
+    octx.restore();
+
+    // 2. Jet Rainbow Surface Quads + Fine Wireframe Mesh
+    octx.save();
+    octx.lineJoin = "round";
+    for (const q of quads) {
+      octx.beginPath();
+      octx.moveTo(q.pts[0].x, q.pts[0].y);
+      octx.lineTo(q.pts[1].x, q.pts[1].y);
+      octx.lineTo(q.pts[2].x, q.pts[2].y);
+      octx.lineTo(q.pts[3].x, q.pts[3].y);
+      octx.closePath();
+
+      octx.fillStyle = q.fill;
+      octx.fill();
+      octx.strokeStyle = p.gd3dMeshLine;
+      octx.lineWidth = 0.65;
+      octx.stroke();
+    }
+    octx.restore();
+    octx.restore();
+  }, [dimMode, scene3D, p]);
+
+  // 3D Canvas Per-Frame Render Effect (single bitmap blit + animated descent curve)
+  useEffect(() => {
+    if (dimMode !== "3d" || !scene3D) return;
     const canvas = canvasRef.current;
     if (!canvas) return;
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
-    const width = 560;
-    const height = 450;
-    const dpr = window.devicePixelRatio || 1;
+    const { width, height, curvePts } = scene3D;
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
 
     if (canvas.width !== width * dpr || canvas.height !== height * dpr) {
       canvas.width = width * dpr;
@@ -627,400 +838,117 @@ function GradientDescentVideoAnimation({ mode = "2d", isLight = false }) {
     ctx.scale(dpr, dpr);
     ctx.clearRect(0, 0, width, height);
 
-    // 3D Projection Engine scaled so the entire bowl & L axis fit with zero upper clipping
-    const project = (x, y, z) => {
-      const cosT = Math.cos(cameraTheta);
-      const sinT = Math.sin(cameraTheta);
-      const cosP = Math.cos(cameraPhi);
-      const sinP = Math.sin(cameraPhi);
+    if (cachedSurfaceRef.current) {
+      ctx.drawImage(cachedSurfaceRef.current, 0, 0, width, height);
+    }
 
-      // Camera coordinates with elevation phi and azimuth theta looking at origin
-      const xCam = -x * sinT + y * cosT;
-      const yCam = (-x * cosT - y * sinT) * cosP + z * sinP;
-      const zCam = (x * cosT + y * sinT) * sinP + z * cosP;
+    // Animated Curved Descent Trajectory (Dot -> Curved Path -> Arrowhead)
+    const rawProg = time < 0.4 ? 0 : time > 5.6 ? 1 : easeInOut((time - 0.4) / 5.2);
+    const fadeReset = time > 7.7 ? Math.max(0, 1 - (time - 7.7) / 0.8) : 1;
 
-      const zoom = 1.02;
-      const scale = (height / 7.2) * zoom;
-      const screenX = width / 2 + xCam * scale;
-      const screenY = height / 2 - yCam * scale + 78;
-      return { x: screenX, y: screenY, depth: zCam };
-    };
+    if (curvePts.length > 1 && fadeReset > 0.01) {
+      const startPt = curvePts[0];
+      const maxIdx = Math.max(0, Math.min(curvePts.length - 1, rawProg * (curvePts.length - 1)));
+      const wholeIdx = Math.floor(maxIdx);
+      const frac = maxIdx - wholeIdx;
 
-    // 1. Surface Fade-In (0.5s to 2.0s)
-    const surfaceAlpha = Math.min(1, Math.max(0, (time - 0.5) / 1.5));
+      const drawn = curvePts.slice(0, wholeIdx + 1);
+      if (wholeIdx < curvePts.length - 1 && frac > 0.001) {
+        const a = curvePts[wholeIdx];
+        const b = curvePts[wholeIdx + 1];
+        drawn.push({
+          x: a.x + (b.x - a.x) * frac,
+          y: a.y + (b.y - a.y) * frac,
+        });
+      }
 
-    if (surfaceAlpha > 0.01) {
-      // 3D Paraboloid surface mesh: L(u, v) = 0.22 * (u² + v²)
-      const N = 26;
-      const minU = -2.35, maxU = 2.35;
-      const minV = -2.35, maxV = 2.35;
-      const du = (maxU - minU) / N;
-      const dv = (maxV - minV) / N;
+      ctx.save();
+      ctx.globalAlpha = fadeReset;
 
-      const { low, mid, high, alpha, grid, gridWidth } = p.gd3dSurface;
-      const quads = [];
-      for (let i = 0; i < N; i++) {
-        const u0 = minU + i * du;
-        const u1 = u0 + du;
-        for (let j = 0; j < N; j++) {
-          const v0 = minV + j * dv;
-          const v1 = v0 + dv;
-
-          const z00 = 0.22 * (u0 * u0 + v0 * v0);
-          const z10 = 0.22 * (u1 * u1 + v0 * v0);
-          const z11 = 0.22 * (u1 * u1 + v1 * v1);
-          const z01 = 0.22 * (u0 * u0 + v1 * v1);
-
-          const p00 = project(u0, v0, z00);
-          const p10 = project(u1, v0, z10);
-          const p11 = project(u1, v1, z11);
-          const p01 = project(u0, v1, z01);
-
-          const avgDepth = (p00.depth + p10.depth + p11.depth + p01.depth) / 4;
-          const midU = (u0 + u1) / 2;
-          const midV = (v0 + v1) / 2;
-          const rNorm = Math.min(1, Math.sqrt(midU * midU + midV * midV) / 3.535);
-
-          // Radial gradient interpolation across bowl depth
-          let rR, rG, rB;
-          if (rNorm < 0.45) {
-            const frac = rNorm / 0.45;
-            rR = Math.round(low[0] * (1 - frac) + mid[0] * frac);
-            rG = Math.round(low[1] * (1 - frac) + mid[1] * frac);
-            rB = Math.round(low[2] * (1 - frac) + mid[2] * frac);
-          } else {
-            const frac = (rNorm - 0.45) / 0.55;
-            rR = Math.round(mid[0] * (1 - frac) + high[0] * frac);
-            rG = Math.round(mid[1] * (1 - frac) + high[1] * frac);
-            rB = Math.round(mid[2] * (1 - frac) + high[2] * frac);
+      if (drawn.length > 1) {
+        const tracePath = () => {
+          ctx.beginPath();
+          ctx.moveTo(drawn[0].x, drawn[0].y);
+          for (let i = 1; i < drawn.length; i++) {
+            ctx.lineTo(drawn[i].x, drawn[i].y);
           }
+        };
 
-          quads.push({
-            pts: [p00, p10, p11, p01],
-            depth: avgDepth,
-            fillColor: `rgba(${rR}, ${rG}, ${rB}, ${alpha})`,
-          });
-        }
-      }
-
-      // Painter's algorithm: smallest depth (farthest from camera) drawn first
-      quads.sort((a, b) => a.depth - b.depth);
-
-      ctx.save();
-      ctx.globalAlpha = surfaceAlpha;
-      for (const q of quads) {
-        ctx.beginPath();
-        ctx.moveTo(q.pts[0].x, q.pts[0].y);
-        ctx.lineTo(q.pts[1].x, q.pts[1].y);
-        ctx.lineTo(q.pts[2].x, q.pts[2].y);
-        ctx.lineTo(q.pts[3].x, q.pts[3].y);
-        ctx.closePath();
-
-        ctx.fillStyle = q.fillColor;
-        ctx.fill();
-
-        // Fine grid lines across paraboloid surface
-        ctx.strokeStyle = grid;
-        ctx.lineWidth = gridWidth;
+        ctx.lineCap = "round";
+        ctx.lineJoin = "round";
+        tracePath();
+        ctx.strokeStyle = p.gd3dPathHalo;
+        ctx.lineWidth = 5;
         ctx.stroke();
-      }
-      ctx.restore();
-    }
 
-    // Arrow Drawing Helper with wide triangular arrowhead matching Manim
-    const draw3DArrow = (p1, p2, color, lineWidth = 3.6, headSize = 9) => {
-      const dx = p2.x - p1.x;
-      const dy = p2.y - p1.y;
-      const len = Math.hypot(dx, dy);
-      if (len < 2) return;
+        tracePath();
+        ctx.strokeStyle = p.gd3dPathStroke;
+        ctx.lineWidth = 3;
+        ctx.stroke();
 
-      const angle = Math.atan2(dy, dx);
-      ctx.save();
-      ctx.strokeStyle = color;
-      ctx.fillStyle = color;
-      ctx.lineWidth = lineWidth;
-      ctx.lineCap = "round";
-      ctx.lineJoin = "round";
-      if (p.gd3dArrowGlow) {
-        ctx.shadowColor = color;
-        ctx.shadowBlur = 8;
-      }
+        // Sharp directional arrowhead at current curve head
+        const tip = drawn[drawn.length - 1];
+        const prev = drawn[Math.max(0, drawn.length - 3)];
+        const angle = Math.atan2(tip.y - prev.y, tip.x - prev.x);
+        const headSize = 11.5;
 
-      ctx.beginPath();
-      ctx.moveTo(p1.x, p1.y);
-      ctx.lineTo(p2.x, p2.y);
-      ctx.stroke();
-
-      ctx.beginPath();
-      ctx.moveTo(p2.x, p2.y);
-      ctx.lineTo(
-        p2.x - headSize * Math.cos(angle - Math.PI / 6.5),
-        p2.y - headSize * Math.sin(angle - Math.PI / 6.5)
-      );
-      ctx.lineTo(
-        p2.x - headSize * Math.cos(angle + Math.PI / 6.5),
-        p2.y - headSize * Math.sin(angle + Math.PI / 6.5)
-      );
-      ctx.closePath();
-      ctx.fill();
-      ctx.restore();
-    };
-
-    // 2. 3D Coordinate Axes (matching screenshot theta1 axis extending left)
-    const axesAlpha = Math.min(1, Math.max(0, (time - 0.5) / 1.2));
-    if (axesAlpha > 0.01) {
-      ctx.save();
-      ctx.globalAlpha = axesAlpha * (p.gd3dArrowGlow ? 0.75 : 0.85);
-
-      // X axis (θ₁) extending to the left with arrow and label matching screenshot
-      const xStart = project(2.2, 0, 0);
-      const xEnd = project(-2.8, 0, 0);
-      draw3DArrow(xStart, xEnd, p.gd3dAxisX, 1.6, 7);
-
-      // Y axis (θ₂)
-      const yStart = project(0, 2.2, 0);
-      const yEnd = project(0, -2.8, 0);
-      draw3DArrow(yStart, yEnd, p.gd3dAxisY, 1.4, 6);
-
-      // Z axis (L) kept cleanly inside the upper rim
-      const z0 = project(0, 0, 0);
-      const z1 = project(0, 0, 2.5);
-      draw3DArrow(z0, z1, p.gd3dAxisZ, 1.2, 6);
-
-      // Axis Labels
-      ctx.font = "italic 15px 'Cambria Math', Georgia, serif";
-      ctx.fillStyle = p.gd3dAxisLabel;
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      ctx.fillText("θ₁", xEnd.x - 14, xEnd.y - 2);
-      ctx.fillText("θ₂", yEnd.x + 14, yEnd.y + 6);
-      ctx.fillText("L", z1.x, z1.y - 12);
-      ctx.restore();
-    }
-
-    // 3. Global Minimum Marker at (0, 0, 0)
-    const minAlpha = Math.min(1, Math.max(0, (time - 1.2) / 1.0));
-    if (minAlpha > 0.01) {
-      const minPt = project(0, 0, 0);
-      ctx.save();
-      ctx.globalAlpha = minAlpha;
-
-      ctx.beginPath();
-      ctx.arc(minPt.x, minPt.y, 5.5, 0, Math.PI * 2);
-      ctx.fillStyle = p.green;
-      if (p.gd3dArrowGlow) {
-        ctx.shadowColor = p.green;
-        ctx.shadowBlur = 10;
-      }
-      ctx.fill();
-
-      ctx.font = "bold 11px system-ui, sans-serif";
-      ctx.fillStyle = p.green;
-      ctx.textAlign = "center";
-      ctx.shadowBlur = 0;
-      ctx.fillText("Minimum (0,0)", minPt.x, minPt.y + 16);
-      ctx.restore();
-    }
-
-    // 4. Descending Ball & the Two Parameter Component Arrows (matching attached image)
-    if (time >= 1.5) {
-      // Current point on 3D surface
-      const curX = theta1;
-      const curY = theta2;
-      const curZ = loss3D;
-      const curPt = project(curX, curY, curZ);
-
-      // Previous step position for magenta trajectory arrow
-      const prevStepIdx = time < 3.5 ? 0 : Math.max(0, stepCount - 1);
-      const prevT = time < 3.5 ? 2.3 : 2.3 * Math.pow(factor, prevStepIdx);
-      const prevX = 0.8 * prevT;
-      const prevY = 0.65 * prevT;
-      const prevZ = 0.22 * (prevX * prevX + prevY * prevY);
-      const prevPt = project(prevX, prevY, prevZ);
-
-      // Persistent trajectory trail
-      ctx.save();
-      ctx.strokeStyle = p.gd3dTrail;
-      ctx.lineWidth = 2.5;
-      ctx.lineCap = "round";
-      ctx.beginPath();
-      const trailPoints = 60;
-      const startT = 2.3;
-      const endT = posT;
-      let started = false;
-      for (let s = 0; s <= trailPoints; s++) {
-        const frac = s / trailPoints;
-        const cT = startT + (endT - startT) * frac;
-        const tx = 0.8 * cT;
-        const ty = 0.65 * cT;
-        const tz = 0.22 * (tx * tx + ty * ty);
-        const pt = project(tx, ty, tz);
-        if (!started) {
-          ctx.moveTo(pt.x, pt.y);
-          started = true;
-        } else {
-          ctx.lineTo(pt.x, pt.y);
-        }
-      }
-      ctx.stroke();
-      ctx.restore();
-
-      // Bold Magenta Descent Arrow from Previous Position to Current (matches screenshot)
-      const distFromPrev = Math.hypot(curPt.x - prevPt.x, curPt.y - prevPt.y);
-      if (distFromPrev > 6) {
-        // Magenta starting sphere at tail
-        ctx.save();
         ctx.beginPath();
-        ctx.arc(prevPt.x, prevPt.y, 6.5, 0, Math.PI * 2);
-        ctx.fillStyle = p.gd3dMagenta;
-        if (p.gd3dArrowGlow) {
-          ctx.shadowColor = p.gd3dMagenta;
-          ctx.shadowBlur = 8;
-        }
+        ctx.moveTo(tip.x + 2 * Math.cos(angle), tip.y + 2 * Math.sin(angle));
+        ctx.lineTo(
+          tip.x - headSize * Math.cos(angle - Math.PI / 6.5),
+          tip.y - headSize * Math.sin(angle - Math.PI / 6.5)
+        );
+        ctx.lineTo(
+          tip.x - headSize * 0.45 * Math.cos(angle),
+          tip.y - headSize * 0.45 * Math.sin(angle)
+        );
+        ctx.lineTo(
+          tip.x - headSize * Math.cos(angle + Math.PI / 6.5),
+          tip.y - headSize * Math.sin(angle + Math.PI / 6.5)
+        );
+        ctx.closePath();
+        ctx.fillStyle = p.gd3dPathStroke;
+        ctx.strokeStyle = p.gd3dPathHalo;
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
         ctx.fill();
-        ctx.restore();
-
-        // Bold Magenta arrow connecting down to current point
-        draw3DArrow(prevPt, curPt, p.gd3dMagenta, 4.2, 9.5);
       }
 
-      // CURRENT MAGENTA BALL
-      ctx.save();
-      // Outer halo
+      // Starting parameter dot high up on the red/orange peak
       ctx.beginPath();
-      ctx.arc(curPt.x, curPt.y, 14, 0, Math.PI * 2);
-      ctx.fillStyle = p.gd3dMagentaHalo;
+      ctx.arc(startPt.x, startPt.y, 6, 0, Math.PI * 2);
+      ctx.fillStyle = p.gd3dPathStroke;
+      ctx.strokeStyle = p.gd3dPathHalo;
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
       ctx.fill();
 
-      // Core sphere
-      ctx.beginPath();
-      ctx.arc(curPt.x, curPt.y, 7, 0, Math.PI * 2);
-      ctx.fillStyle = p.gd3dMagenta;
-      if (p.gd3dArrowGlow) {
-        ctx.shadowColor = p.gd3dMagenta;
-        ctx.shadowBlur = 12;
-      }
-      ctx.fill();
-
-      // Specular shine
-      ctx.beginPath();
-      ctx.arc(curPt.x - 2, curPt.y - 2, 2.2, 0, Math.PI * 2);
-      ctx.fillStyle = "#ffffff";
-      ctx.fill();
       ctx.restore();
-
-      // TWO PARAMETER COMPONENT ARROWS (shown whenever descending down into the minimum)
-      if (time < 12.0 && posT > 0.04) {
-        // Step vector scale for clear visibility matching screenshot
-        const arrowScale = 2.6;
-        const dTheta1 = -0.44 * curX * 0.8 * arrowScale;
-        const dTheta2 = -0.44 * curY * 0.8 * arrowScale;
-
-        // 1. Parameter 1 Component (Yellow Arrow along θ₁)
-        const p1_3D = {
-          x: curX + dTheta1,
-          y: curY,
-          z: 0.22 * ((curX + dTheta1) ** 2 + curY ** 2),
-        };
-        const p1_screen = project(p1_3D.x, p1_3D.y, p1_3D.z);
-        draw3DArrow(curPt, p1_screen, p.gd3dTheta1, 3.8, 9);
-
-        // 2. Parameter 2 Component (Cyan Arrow along θ₂)
-        const p2_3D = {
-          x: curX,
-          y: curY + dTheta2,
-          z: 0.22 * (curX ** 2 + (curY + dTheta2) ** 2),
-        };
-        const p2_screen = project(p2_3D.x, p2_3D.y, p2_3D.z);
-        draw3DArrow(curPt, p2_screen, p.gd3dTheta2, 3.8, 9);
-
-        // 3. Combined Resultant Vector (Magenta Arrow)
-        const pBoth_3D = {
-          x: curX + dTheta1,
-          y: curY + dTheta2,
-          z: 0.22 * ((curX + dTheta1) ** 2 + (curY + dTheta2) ** 2),
-        };
-        const pBoth_screen = project(pBoth_3D.x, pBoth_3D.y, pBoth_3D.z);
-        draw3DArrow(curPt, pBoth_screen, p.gd3dMagenta, 4.2, 10);
-
-        // Text badges next to arrowheads
-        ctx.save();
-        ctx.font = "bold 11px system-ui, sans-serif";
-        ctx.shadowBlur = 0;
-
-        // Parameter θ₁ tag
-        ctx.fillStyle = p.gd3dTheta1;
-        ctx.fillText("θ₁", p1_screen.x - 14, p1_screen.y - 6);
-
-        // Parameter θ₂ tag
-        ctx.fillStyle = p.gd3dTheta2;
-        ctx.fillText("θ₂", p2_screen.x + 8, p2_screen.y + 12);
-        ctx.restore();
-      }
     }
 
     ctx.restore();
-  }, [dimMode, time, cameraTheta, cameraPhi, posT, theta1, theta2, loss3D, stepCount, factor, p]);
-
-  // Pointer drag event handlers for 3D Orbiting
-  const handlePointerDown = (e) => {
-    if (dimMode !== "3d") return;
-    isDraggingRef.current = true;
-    e.currentTarget.setPointerCapture?.(e.pointerId);
-    dragStartRef.current = {
-      x: e.clientX,
-      y: e.clientY,
-      theta: cameraTheta,
-      phi: cameraPhi,
-    };
-  };
-
-  const handlePointerMove = (e) => {
-    if (!isDraggingRef.current || dimMode !== "3d") return;
-    const dx = e.clientX - dragStartRef.current.x;
-    const dy = e.clientY - dragStartRef.current.y;
-    const newTheta = dragStartRef.current.theta + dx * 0.007;
-    const newPhi = Math.max(0.18, Math.min(Math.PI / 2 - 0.05, dragStartRef.current.phi + dy * 0.007));
-    setUserCamera({ theta: newTheta, phi: newPhi });
-  };
-
-  const handlePointerUp = (e) => {
-    isDraggingRef.current = false;
-    e.currentTarget.releasePointerCapture?.(e.pointerId);
-  };
+  }, [dimMode, scene3D, time, p]);
 
   // -----------------------------------------------------------
   // 2D GRADIENT DESCENT LOGIC (Single parameter down parabola)
   // L(θ) = (θ - 2.65)²
   // -----------------------------------------------------------
   const progress2D = (time % 10.0) / 10.0;
-  const initialTheta2D = 0.45;
-  const targetTheta2D = 2.65;
-  const currentTheta2D = targetTheta2D + (initialTheta2D - targetTheta2D) * Math.exp(-progress2D * 3.4);
-  const loss2D = (currentTheta2D - targetTheta2D) ** 2;
-  const derivative2D = 2 * (currentTheta2D - targetTheta2D);
+  const currentTheta2D = TARGET_THETA_2D + (INITIAL_THETA_2D - TARGET_THETA_2D) * Math.exp(-progress2D * 3.4);
+  const loss2D = (currentTheta2D - TARGET_THETA_2D) ** 2;
+  const derivative2D = 2 * (currentTheta2D - TARGET_THETA_2D);
 
-  const axisLeft2D = 54;
-  const axisRight2D = 468;
-  const axisY2D = 334;
-  const topY2D = 104;
-  const maxLoss2D = 6.8;
-  const thetaMin2D = -0.2;
-  const thetaMax2D = 3.8;
+  const axisRight2D = AXIS_RIGHT_2D;
+  const axisY2D = AXIS_Y_2D;
+  const topY2D = TOP_Y_2D;
 
-  const mapX2D = (t) => axisLeft2D + ((t - thetaMin2D) / (thetaMax2D - thetaMin2D)) * (axisRight2D - axisLeft2D);
-  const mapY2D = (l) => axisY2D - (Math.min(maxLoss2D, l) / maxLoss2D) * (axisY2D - topY2D);
   const ballX2D = mapX2D(currentTheta2D);
   const ballY2D = mapY2D(loss2D);
-  const targetX2D = mapX2D(targetTheta2D);
-
-  const scaleX2D = (axisRight2D - axisLeft2D) / (thetaMax2D - thetaMin2D);
-  const scaleY2D = (axisY2D - topY2D) / maxLoss2D;
-  const scaleFactor2D = scaleY2D / scaleX2D;
+  const targetX2D = TARGET_X_2D;
 
   // Tangent line unit vector (mathematically exact derivative on screen)
-  // Screen Y increases downwards: dY_screen / dX_screen = - derivative * scaleFactor
-  const slopeScreen2D = -derivative2D * scaleFactor2D;
+  // Screen Y increases downwards: dY_screen / dX_screen = - derivative * SCALE_FACTOR_2D
+  const slopeScreen2D = -derivative2D * SCALE_FACTOR_2D;
   const tangentLen2D = Math.sqrt(1 + slopeScreen2D * slopeScreen2D);
   const tangentUx = 1 / tangentLen2D;
   const tangentUy = slopeScreen2D / tangentLen2D;
@@ -1041,90 +969,21 @@ function GradientDescentVideoAnimation({ mode = "2d", isLight = false }) {
   const arrowEndX = ballX2D - 6 * stepDirX;
   const arrowEndY = ballY2D - 6 * stepDirY;
 
-  const curvePoints2D = [];
-  for (let t = -0.15; t <= 3.7; t += 0.05) {
-    const l = (t - targetTheta2D) ** 2;
-    if (l <= maxLoss2D + 0.3) {
-      curvePoints2D.push(`${mapX2D(t).toFixed(1)},${mapY2D(l).toFixed(1)}`);
-    }
-  }
-  const pathD2D = `M ${curvePoints2D.join(" L ")}`;
-  const firstPt2D = curvePoints2D[0].split(",");
-  const lastPt2D = curvePoints2D[curvePoints2D.length - 1].split(",");
-  const fillD2D = `${pathD2D} L ${lastPt2D[0]},${axisY2D} L ${firstPt2D[0]},${axisY2D} Z`;
+  const { pathD2D, fillD2D } = CURVE_2D_PATH;
 
   return (
-    <div className="mlp-video-card" style={{ background: "transparent", border: "none", boxShadow: "none" }}>
-      {/* 3D MANIM VIEWPORT */}
+    <div ref={containerRef} className="mlp-video-card" style={{ background: "transparent", border: "none", boxShadow: "none" }}>
+      {/* 3D LANDSCAPE VIEWPORT (Static camera, non-interactive) */}
       {dimMode === "3d" ? (
         <div
           className="mlp-video-canvas-wrap"
-          style={{ background: "transparent", cursor: "grab" }}
-          onPointerDown={handlePointerDown}
-          onPointerMove={handlePointerMove}
-          onPointerUp={handlePointerUp}
-          onDoubleClick={() => setUserCamera(null)}
+          style={{ background: "transparent", pointerEvents: "none" }}
         >
           <div style={{ position: "relative", width: "100%", height: "100%", display: "flex", alignItems: "center", justifyContent: "center" }}>
-            <div style={{ position: "relative", width: "100%", height: "100%" }}>
-              <canvas
-                ref={canvasRef}
-                style={{ width: "100%", height: "100%", objectFit: "contain", display: "block", borderRadius: "6px", touchAction: "none" }}
-              />
-
-              {/* SVG Overlay: MathTex Equations & Fixed-in-frame Labels */}
-              <svg viewBox="0 0 560 450" preserveAspectRatio="xMidYMid meet" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", pointerEvents: "none" }}>
-                {/* 1. Title */}
-                <text x="280" y="26" textAnchor="middle" fill={p.title} fontSize="19" fontFamily="'Inter', sans-serif" fontWeight="700">
-                  Gradient Descent in 3D
-                </text>
-
-                {/* 2. Loss Equation Card (UL) */}
-                {time >= 1.0 && (
-                  <g transform="translate(20, 52)">
-                    <rect x="-6" y="-13" width="162" height="26" rx="6" fill={p.gd3dCardFill} stroke={p.gd3dCardStroke} strokeWidth="1" />
-                    <text x="75" y="4" textAnchor="middle" fill={p.title} fontSize="12" fontFamily="'Cambria Math', Georgia, serif" fontStyle="italic">
-                      L(θ₁,θ₂) = 0.22(θ₁² + θ₂²)
-                    </text>
-                  </g>
-                )}
-
-                {/* 3. Update Rule Card (UR) */}
-                {time >= 2.5 && (
-                  <g transform="translate(382, 52)">
-                    <rect x="-6" y="-13" width="162" height="26" rx="6" fill={p.gd3dRuleFill} stroke={p.gd3dRuleStroke} strokeWidth="1" />
-                    <text x="75" y="4" textAnchor="middle" fill={p.gd3dRuleText} fontSize="12" fontFamily="'Cambria Math', Georgia, serif" fontWeight="600">
-                      θ_new = θ − η∇L (η=0.8)
-                    </text>
-                  </g>
-                )}
-
-                {/* 4. Two Parameter Gradient Arrows Legend (clean row below equation cards) */}
-                {time >= 1.5 && (
-                  <g transform="translate(280, 82)">
-                    <rect x="-126" y="-11" width="252" height="22" rx="11" fill={p.gd3dCardFill} stroke={p.gd3dCardStroke} strokeWidth="1" />
-                    <circle cx="-106" cy="0" r="4" fill={p.gd3dTheta1} />
-                    <text x="-96" y="3.5" fill={p.gd3dTheta1} fontSize="10" fontWeight="700" fontFamily="system-ui">θ₁</text>
-                    <circle cx="-42" cy="0" r="4" fill={p.gd3dTheta2} />
-                    <text x="-31" y="3.5" fill={p.gd3dTheta2} fontSize="10" fontWeight="700" fontFamily="system-ui">θ₂</text>
-                    <circle cx="24" cy="0" r="4" fill={p.gd3dMagenta} />
-                    <text x="35" y="3.5" fill={p.gd3dMagenta} fontSize="10" fontWeight="700" fontFamily="system-ui">Step (−η∇L)</text>
-                  </g>
-                )}
-
-                {/* 5. Highlight Converged Result */}
-                {time >= 11.35 && (
-                  <text x="280" y="414" textAnchor="middle" fill={p.green} fontSize="13.5" fontFamily="'Inter', sans-serif" fontWeight="700" letterSpacing="0.02em">
-                    Loss decreases toward the minimum
-                  </text>
-                )}
-
-                {/* Drag Hint */}
-                <text x="280" y="434" textAnchor="middle" fill={p.mutedText} fontSize="9.5" fontFamily="'Inter', sans-serif">
-                  Drag surface to orbit 3D camera
-                </text>
-              </svg>
-            </div>
+            <canvas
+              ref={canvasRef}
+              style={{ width: "100%", height: "100%", objectFit: "contain", display: "block", borderRadius: "6px" }}
+            />
           </div>
         </div>
       ) : (

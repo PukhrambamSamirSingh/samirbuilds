@@ -166,19 +166,17 @@ body:not(.dark) .btn-ghost:hover {
   0%, 100% {
     opacity: 1;
     transform: scale(1);
-    box-shadow: 0 0 6px currentColor, 0 0 12px currentColor;
-    filter: brightness(1.2);
   }
   50% {
-    opacity: 0.18;
-    transform: scale(0.72);
-    box-shadow: 0 0 0px transparent;
-    filter: brightness(0.3);
+    opacity: 0.25;
+    transform: scale(0.75);
   }
 }
 
 .kicker-glow-dot {
   animation: pulseGlowDark 2s ease-in-out infinite;
+  box-shadow: 0 0 8px currentColor;
+  will-change: transform, opacity;
   display: inline-block;
 }
 

@@ -59,6 +59,10 @@ const skills = [
     'etc.'
 ]
 
+// 64x64 mask containing 1px major grid lines + 8x8 (8px) sub-grid lines
+const ABOUT_GRID_MASK_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64"><path d="M0.5 0V64 M0 0.5H64" stroke="black" stroke-width="1" fill="none"/><path d="M8.5 0V64 M16.5 0V64 M24.5 0V64 M32.5 0V64 M40.5 0V64 M48.5 0V64 M56.5 0V64 M0 8.5H64 M0 16.5H64 M0 24.5H64 M0 32.5H64 M0 40.5H64 M0 48.5H64 M0 56.5H64" stroke="black" stroke-opacity="0.34" stroke-width="1" fill="none"/></svg>`
+const ABOUT_GRID_MASK_URI = `url("data:image/svg+xml,${encodeURIComponent(ABOUT_GRID_MASK_SVG)}")`
+
 const About = () => {
     const { theme } = useTheme()
     const isDark = theme === 'dark'
@@ -98,31 +102,31 @@ const About = () => {
                 style={{ height: backdropHeight ? `${backdropHeight}px` : '100vh' }}
             />
 
-            {/* Mild nested grid (64px outer boxes each containing 8x8 8px sub-grids) */}
+            {/* Mild nested grid (64px outer boxes each containing 8x8 8px sub-grids) in soft bluish, yellowish & orangish tones */}
             <div
                 aria-hidden='true'
                 className='pointer-events-none absolute top-0 left-0 right-0 z-[1]'
                 style={{
                     height: backdropHeight ? `${backdropHeight}px` : '100vh',
-                    backgroundImage: isDark
-                        ? [
-                            'linear-gradient(to right, rgba(255, 255, 255, 0.055) 1px, transparent 1px)',
-                            'linear-gradient(to bottom, rgba(255, 255, 255, 0.055) 1px, transparent 1px)',
-                            'linear-gradient(to right, rgba(255, 255, 255, 0.018) 1px, transparent 1px)',
-                            'linear-gradient(to bottom, rgba(255, 255, 255, 0.018) 1px, transparent 1px)',
-                        ].join(', ')
-                        : [
-                            'linear-gradient(to right, rgba(15, 23, 42, 0.065) 1px, transparent 1px)',
-                            'linear-gradient(to bottom, rgba(15, 23, 42, 0.065) 1px, transparent 1px)',
-                            'linear-gradient(to right, rgba(15, 23, 42, 0.022) 1px, transparent 1px)',
-                            'linear-gradient(to bottom, rgba(15, 23, 42, 0.022) 1px, transparent 1px)',
-                        ].join(', '),
-                    backgroundSize: '64px 64px, 64px 64px, 8px 8px, 8px 8px',
-                    backgroundPosition: '0 0',
                     maskImage: 'linear-gradient(to bottom, rgba(0, 0, 0, 0.85) 0%, rgba(0, 0, 0, 1) 60%, rgba(0, 0, 0, 0) 100%)',
                     WebkitMaskImage: 'linear-gradient(to bottom, rgba(0, 0, 0, 0.85) 0%, rgba(0, 0, 0, 1) 60%, rgba(0, 0, 0, 0) 100%)',
                 }}
-            />
+            >
+                <div
+                    className='w-full h-full'
+                    style={{
+                        backgroundImage: isDark
+                            ? 'linear-gradient(118deg, rgba(96, 165, 250, 0.115) 0%, rgba(250, 204, 21, 0.095) 32%, rgba(249, 115, 22, 0.105) 64%, rgba(56, 189, 248, 0.11) 100%)'
+                            : 'linear-gradient(118deg, rgba(37, 99, 235, 0.14) 0%, rgba(202, 138, 4, 0.13) 32%, rgba(234, 88, 12, 0.13) 64%, rgba(2, 132, 199, 0.14) 100%)',
+                        maskImage: ABOUT_GRID_MASK_URI,
+                        WebkitMaskImage: ABOUT_GRID_MASK_URI,
+                        maskSize: '64px 64px',
+                        WebkitMaskSize: '64px 64px',
+                        maskRepeat: 'repeat',
+                        WebkitMaskRepeat: 'repeat',
+                    }}
+                />
+            </div>
 
             <div className='relative z-10'>
                 <Navbar transparent={true} />

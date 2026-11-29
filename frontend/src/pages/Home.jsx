@@ -10,25 +10,25 @@ const Home = () => {
 
     return (
         <div className={`relative flex-1 ${isDark ? 'bg-black text-white' : 'bg-slate-50 text-gray-900'} flex flex-col justify-between transition-colors duration-300 font-sans`}>
-            {/* Fluid + 3D wireframe terrain grid scoped strictly to the hero viewport height */}
-            <FluidBackground isDark={isDark} className="absolute top-0 left-0 right-0 h-screen z-0" />
+            {/* Fluid + 3D wireframe terrain grid scoped strictly to the small viewport hero height */}
+            <FluidBackground isDark={isDark} className="absolute top-0 left-0 right-0 h-[100svh] z-0" />
 
             <div className="relative z-20 flex-1 flex flex-col">
                 <Navbar transparent={true} />
 
-                {/* Hero takes the initial viewport height; animations and footer live cleanly below */}
-                <section className="px-4 sm:px-6 md:px-10 lg:px-12 max-w-[1520px] mx-auto w-full min-h-[calc(100vh-84px)] flex flex-col items-center justify-center text-center py-10">
+                {/* Hero takes the initial small viewport height; animations and footer live cleanly below */}
+                <section className="px-4 sm:px-6 md:px-10 lg:px-12 max-w-[1520px] mx-auto w-full min-h-[calc(100svh-76px)] flex flex-col items-center justify-center text-center py-8 sm:py-10">
                     <div className="max-w-3xl mx-auto flex flex-col items-center">
                         {/* Eyebrow / Kicker badge */}
                         <div
-                            className="inline-flex items-center gap-2.5 px-4 sm:px-5 py-1.5 rounded-full mb-5 w-fit border transition-all duration-300"
+                            className="inline-flex items-center gap-1.5 sm:gap-2.5 px-3 sm:px-5 py-1 sm:py-1.5 rounded-full mb-5 w-fit border transition-all duration-300"
                             style={{
                                 background: isDark ? "rgba(14, 165, 233, 0.08)" : "rgba(2, 132, 199, 0.08)",
                                 borderColor: isDark ? "rgba(56, 189, 248, 0.25)" : "rgba(2, 132, 199, 0.25)",
                             }}
                         >
-                            <span className={`w-2.5 h-2.5 rounded-full kicker-glow-dot ${isDark ? 'bg-cyan-400 text-cyan-400' : 'bg-blue-600 text-blue-600'}`} />
-                            <span className={`text-[13px] sm:text-sm md:text-[15px] font-semibold tracking-wider uppercase ${isDark ? 'text-cyan-300' : 'text-blue-700'}`}>
+                            <span className={`w-1.5 h-1.5 sm:w-2.5 sm:h-2.5 rounded-full kicker-glow-dot ${isDark ? 'bg-cyan-400 text-cyan-400' : 'bg-blue-600 text-blue-600'}`} />
+                            <span className={`text-[10px] sm:text-sm md:text-[15px] font-semibold tracking-wider uppercase ${isDark ? 'text-cyan-300' : 'text-blue-700'}`}>
                                 Welcome to Samir Builds
                             </span>
                         </div>
