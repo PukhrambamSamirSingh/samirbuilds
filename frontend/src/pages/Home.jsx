@@ -49,7 +49,7 @@ const Home = () => {
                                 isDark ? 'text-zinc-400' : 'text-slate-600'
                             }`}
                         >
-                            Explore my learning journey in full-stack development and AI/ML, where I build projects, experiment with neural networks, transformers, and self-attention mechanisms, and share what I learn along the way.
+                            A space where I build projects, explore technology, and understand the ideas behind it. From software development and algorithms to the mathematics behind AI, I document my learning journey, experiments, and discoveries along the way.
                         </p>
 
                         {/* Action Buttons */}
