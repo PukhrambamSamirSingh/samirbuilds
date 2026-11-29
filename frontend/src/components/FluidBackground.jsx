@@ -342,6 +342,152 @@ class WebGLErrorBoundary extends Component {
   }
 }
 
+function smoothstep(edge0, edge1, x) {
+  const t = Math.max(0, Math.min(1, (x - edge0) / (edge1 - edge0)))
+  return t * t * (3 - 2 * t)
+}
+
+function lerpNum(a, b, t) {
+  return a + (b - a) * t
+}
+
+function drawMobileDotMatrix(canvas, isDark) {
+  if (!canvas) return
+  const width = canvas.clientWidth
+  const height = canvas.clientHeight
+  if (!width || !height) return
+
+  const dpr = Math.min(2, typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1)
+  const targetW = Math.round(width * dpr)
+  const targetH = Math.round(height * dpr)
+  if (canvas.width !== targetW || canvas.height !== targetH) {
+    canvas.width = targetW
+    canvas.height = targetH
+  }
+
+  const ctx = canvas.getContext('2d')
+  if (!ctx) return
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+  ctx.clearRect(0, 0, width, height)
+
+  ctx.fillStyle = isDark ? '#000000' : '#f8fafc'
+  ctx.fillRect(0, 0, width, height)
+
+  if (isDark) {
+    const topGlow = ctx.createRadialGradient(width * 0.28, height * 0.22, 0, width * 0.28, height * 0.22, width * 0.85)
+    topGlow.addColorStop(0, 'rgba(6, 48, 78, 0.52)')
+    topGlow.addColorStop(0.55, 'rgba(3, 24, 42, 0.28)')
+    topGlow.addColorStop(1, 'rgba(0, 0, 0, 0)')
+    ctx.fillStyle = topGlow
+    ctx.fillRect(0, 0, width, height)
+
+    const lowerGlow = ctx.createRadialGradient(width * 0.30, height * 0.72, 0, width * 0.30, height * 0.72, width * 0.65)
+    lowerGlow.addColorStop(0, 'rgba(5, 38, 66, 0.36)')
+    lowerGlow.addColorStop(1, 'rgba(0, 0, 0, 0)')
+    ctx.fillStyle = lowerGlow
+    ctx.fillRect(0, 0, width, height)
+  }
+
+  const spacing = 10
+  const maxRadius = 2.65
+  const minRadius = 0.65
+  const startX = ((width % spacing) * 0.5) + spacing * 0.5
+  const startY = spacing * 0.5
+
+  for (let y = startY; y < height - spacing * 0.4; y += spacing) {
+    const v = y / height
+    const bottomFade = smoothstep(0.95, 0.74, v)
+    if (bottomFade <= 0.02) continue
+
+    for (let x = startX; x < width - spacing * 0.4; x += spacing) {
+      const u = x / width
+      const rightFade = smoothstep(0.88, 0.48, u)
+      if (rightFade <= 0.02) continue
+
+      const cTopCenter = Math.exp(-(((u - 0.50) / 0.22) ** 2 + ((v - 0.12) / 0.17) ** 2))
+      const cUpperLeft = Math.exp(-(((u - 0.09) / 0.23) ** 2 + ((v - 0.28) / 0.18) ** 2))
+      const cBridge = 0.66 * Math.exp(-(((u - 0.28) / 0.21) ** 2 + ((v - 0.20) / 0.14) ** 2))
+      const cLowerLeft = 0.62 * Math.exp(-(((u - 0.34) / 0.23) ** 2 + ((v - 0.72) / 0.17) ** 2))
+      const cLeftMid = 0.34 * Math.exp(-(((u - 0.13) / 0.18) ** 2 + ((v - 0.54) / 0.17) ** 2))
+
+      const notchCut = 1.0 - 0.45 * Math.exp(-(((u - 0.52) / 0.16) ** 2 + ((v - 0.46) / 0.15) ** 2))
+
+      const raw = Math.min(1, Math.max(cTopCenter, cUpperLeft, cBridge, cLowerLeft, cLeftMid))
+      const intensity = Math.max(0, Math.min(1, raw * notchCut * rightFade * bottomFade))
+      if (intensity <= 0.045) continue
+
+      const radius = lerpNum(minRadius, maxRadius, Math.pow(intensity, 0.78))
+
+      let r, g, b, a
+      if (isDark) {
+        if (intensity < 0.5) {
+          const t = intensity * 2.0
+          r = Math.round(lerpNum(5, 12, t))
+          g = Math.round(lerpNum(44, 124, t))
+          b = Math.round(lerpNum(80, 194, t))
+        } else {
+          const t = (intensity - 0.5) * 2.0
+          r = Math.round(lerpNum(12, 56, t))
+          g = Math.round(lerpNum(124, 210, t))
+          b = Math.round(lerpNum(194, 252, t))
+        }
+        a = lerpNum(0.22, 0.94, Math.pow(intensity, 0.85))
+      } else {
+        if (intensity < 0.5) {
+          const t = intensity * 2.0
+          r = Math.round(lerpNum(147, 56, t))
+          g = Math.round(lerpNum(197, 152, t))
+          b = Math.round(lerpNum(253, 226, t))
+        } else {
+          const t = (intensity - 0.5) * 2.0
+          r = Math.round(lerpNum(56, 14, t))
+          g = Math.round(lerpNum(152, 116, t))
+          b = Math.round(lerpNum(226, 204, t))
+        }
+        a = lerpNum(0.18, 0.76, Math.pow(intensity, 0.85))
+      }
+
+      ctx.fillStyle = `rgba(${r}, ${g}, ${b}, ${a.toFixed(3)})`
+      ctx.beginPath()
+      ctx.arc(x, y, radius, 0, Math.PI * 2)
+      ctx.fill()
+    }
+  }
+}
+
+function StaticMobileDotMatrix({ isDark }) {
+  const canvasRef = useRef(null)
+
+  useEffect(() => {
+    const canvas = canvasRef.current
+    if (!canvas) return undefined
+
+    let lastWidth = canvas.clientWidth
+    let lastHeight = canvas.clientHeight
+    drawMobileDotMatrix(canvas, isDark)
+
+    if (typeof ResizeObserver === 'undefined') return undefined
+    const observer = new ResizeObserver(() => {
+      const nextWidth = canvas.clientWidth
+      const nextHeight = canvas.clientHeight
+      if (Math.abs(nextWidth - lastWidth) >= 2 || Math.abs(nextHeight - lastHeight) >= 60) {
+        lastWidth = nextWidth
+        lastHeight = nextHeight
+        drawMobileDotMatrix(canvas, isDark)
+      }
+    })
+    observer.observe(canvas)
+    return () => observer.disconnect()
+  }, [isDark])
+
+  return (
+    <canvas
+      ref={canvasRef}
+      style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', display: 'block' }}
+    />
+  )
+}
+
 const FluidBackground = ({ isDark = true, className = 'fixed inset-0 z-0' }) => {
   const containerRef = useRef(null)
   const [isInView, setIsInView] = useState(true)
@@ -385,23 +531,28 @@ const FluidBackground = ({ isDark = true, className = 'fixed inset-0 z-0' }) => 
       className={`${className} pointer-events-none overflow-hidden transition-colors duration-300`}
       style={{ backgroundColor: isDark ? '#000000' : '#f8fafc' }}
     >
-      {/* Real-time 3D wireframe terrain grid */}
-      <WebGLErrorBoundary fallback={null}>
-        <Canvas
-          frameloop={isInView && !prefersReducedMotion ? 'always' : 'demand'}
-          dpr={isCompact ? 1 : [1, 1.5]}
-          resize={{ scroll: false, debounce: { resize: 150 } }}
-          gl={{
-            antialias: !isCompact,
-            alpha: true,
-            powerPreference: 'high-performance',
-          }}
-          camera={{ position: [0, 1.8, 10.8], fov: 44, near: 0.1, far: 100 }}
-          style={{ position: 'absolute', inset: 0, width: '100%', height: '100%' }}
-        >
-          <TerrainWireframe isDark={isDark} isCompact={isCompact} />
-        </Canvas>
-      </WebGLErrorBoundary>
+      {isCompact ? (
+        /* Static non-animated halftone dot-matrix layout on mobile */
+        <StaticMobileDotMatrix isDark={isDark} />
+      ) : (
+        /* Real-time 3D wireframe terrain grid on desktop */
+        <WebGLErrorBoundary fallback={null}>
+          <Canvas
+            frameloop={isInView && !prefersReducedMotion ? 'always' : 'demand'}
+            dpr={[1, 1.5]}
+            resize={{ scroll: false, debounce: { resize: 150 } }}
+            gl={{
+              antialias: true,
+              alpha: true,
+              powerPreference: 'high-performance',
+            }}
+            camera={{ position: [0, 1.8, 10.8], fov: 44, near: 0.1, far: 100 }}
+            style={{ position: 'absolute', inset: 0, width: '100%', height: '100%' }}
+          >
+            <TerrainWireframe isDark={isDark} isCompact={false} />
+          </Canvas>
+        </WebGLErrorBoundary>
+      )}
 
       {/* Soft bottom fade into normal dark/light page background below the hero */}
       <div
