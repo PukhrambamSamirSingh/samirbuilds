@@ -1,5 +1,6 @@
-import React from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Navbar from '../components/Navbar'
+import ParticleBackground from '../components/ParticleBackground'
 import { useTheme } from '../context/ThemeContext'
 
 import samirOriginalImg from '../assets/samir_original.jpg'
@@ -61,15 +62,75 @@ const skills = [
 const About = () => {
     const { theme } = useTheme()
     const isDark = theme === 'dark'
+    const rootRef = useRef(null)
+    const authorSectionRef = useRef(null)
+    const [backdropHeight, setBackdropHeight] = useState(null)
+
+    useEffect(() => {
+        const updateHeight = () => {
+            if (!rootRef.current || !authorSectionRef.current) return
+            const rootTop = rootRef.current.getBoundingClientRect().top
+            const authorBottom = authorSectionRef.current.getBoundingClientRect().bottom
+            setBackdropHeight(Math.max(0, Math.ceil(authorBottom - rootTop + 24)))
+        }
+
+        updateHeight()
+        const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(updateHeight) : null
+        if (observer && authorSectionRef.current) {
+            observer.observe(authorSectionRef.current)
+        }
+        window.addEventListener('resize', updateHeight, { passive: true })
+        return () => {
+            observer?.disconnect()
+            window.removeEventListener('resize', updateHeight)
+        }
+    }, [])
 
     return (
-        <div className={`min-h-screen ${isDark ? 'bg-black text-white' : 'bg-slate-50 text-gray-900'} flex flex-col justify-between transition-colors duration-300 font-sans`}>
-            <div>
-                <Navbar />
+        <div
+            ref={rootRef}
+            className={`relative min-h-screen ${isDark ? 'bg-black text-white' : 'bg-slate-50 text-gray-900'} flex flex-col justify-between transition-colors duration-300 font-sans`}
+        >
+            {/* 3D particle flow behind Navbar and Author Section */}
+            <ParticleBackground
+                isDark={isDark}
+                className='absolute top-0 left-0 right-0 z-0'
+                style={{ height: backdropHeight ? `${backdropHeight}px` : '100vh' }}
+            />
 
-                <main className='max-w-[1320px] mx-auto w-full px-4 sm:px-6 md:px-8 lg:px-8 pt-6 md:pt-10 pb-8 md:pb-14 flex flex-col gap-10'>
+            {/* Mild nested grid (64px outer boxes each containing 8x8 8px sub-grids) */}
+            <div
+                aria-hidden='true'
+                className='pointer-events-none absolute top-0 left-0 right-0 z-[1]'
+                style={{
+                    height: backdropHeight ? `${backdropHeight}px` : '100vh',
+                    backgroundImage: isDark
+                        ? [
+                            'linear-gradient(to right, rgba(255, 255, 255, 0.055) 1px, transparent 1px)',
+                            'linear-gradient(to bottom, rgba(255, 255, 255, 0.055) 1px, transparent 1px)',
+                            'linear-gradient(to right, rgba(255, 255, 255, 0.018) 1px, transparent 1px)',
+                            'linear-gradient(to bottom, rgba(255, 255, 255, 0.018) 1px, transparent 1px)',
+                        ].join(', ')
+                        : [
+                            'linear-gradient(to right, rgba(15, 23, 42, 0.065) 1px, transparent 1px)',
+                            'linear-gradient(to bottom, rgba(15, 23, 42, 0.065) 1px, transparent 1px)',
+                            'linear-gradient(to right, rgba(15, 23, 42, 0.022) 1px, transparent 1px)',
+                            'linear-gradient(to bottom, rgba(15, 23, 42, 0.022) 1px, transparent 1px)',
+                        ].join(', '),
+                    backgroundSize: '64px 64px, 64px 64px, 8px 8px, 8px 8px',
+                    backgroundPosition: '0 0',
+                    maskImage: 'linear-gradient(to bottom, rgba(0, 0, 0, 0.85) 0%, rgba(0, 0, 0, 1) 60%, rgba(0, 0, 0, 0) 100%)',
+                    WebkitMaskImage: 'linear-gradient(to bottom, rgba(0, 0, 0, 0.85) 0%, rgba(0, 0, 0, 1) 60%, rgba(0, 0, 0, 0) 100%)',
+                }}
+            />
+
+            <div className='relative z-10'>
+                <Navbar transparent={true} />
+
+                <main className='max-w-[1520px] mx-auto w-full px-4 sm:px-6 md:px-10 lg:px-12 pt-6 md:pt-10 pb-8 md:pb-14 flex flex-col gap-10'>
                     {/* Author Section */}
                     <section
+                        ref={authorSectionRef}
                         className={`transition-all duration-300 p-2 sm:p-6 md:p-8 flex flex-col gap-8 rounded-none border-0 border-none shadow-none bg-transparent ${isDark
                             ? 'text-white'
                             : 'text-gray-900'

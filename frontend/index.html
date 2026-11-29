@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" class="light" data-theme="light" style="background-color: #f8fafc; color-scheme: light;">
+<html lang="en" class="dark" data-theme="dark" style="background-color: #000000; color-scheme: dark;">
 
 <head>
   <meta charset="UTF-8" />
@@ -10,25 +10,25 @@
     (function () {
       try {
         var userSet = localStorage.getItem('theme_user_set');
-        var theme = (userSet === 'true') ? localStorage.getItem('theme') : 'light';
+        var theme = (userSet === 'true') ? localStorage.getItem('theme') : 'dark';
         if (!userSet) {
-          localStorage.setItem('theme', 'light');
+          localStorage.setItem('theme', 'dark');
         }
-        if (theme === 'dark') {
-          document.documentElement.classList.add('dark');
-          document.documentElement.classList.remove('light');
-          document.documentElement.setAttribute('data-theme', 'dark');
-          document.documentElement.style.backgroundColor = '#000000';
-          document.documentElement.style.colorScheme = 'dark';
-        } else {
+        if (theme === 'light') {
           document.documentElement.classList.remove('dark');
           document.documentElement.classList.add('light');
           document.documentElement.setAttribute('data-theme', 'light');
           document.documentElement.style.backgroundColor = '#f8fafc';
           document.documentElement.style.colorScheme = 'light';
+        } else {
+          document.documentElement.classList.add('dark');
+          document.documentElement.classList.remove('light');
+          document.documentElement.setAttribute('data-theme', 'dark');
+          document.documentElement.style.backgroundColor = '#000000';
+          document.documentElement.style.colorScheme = 'dark';
         }
       } catch (e) {
-        document.documentElement.classList.add('light');
+        document.documentElement.classList.add('dark');
       }
     })();
   </script>
@@ -39,7 +39,7 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
 </head>
 
-<body class="light" style="background-color: #f8fafc; color: #0f172a;">
+<body class="dark" style="background-color: #000000; color: #ffffff;">
   <div id="root"></div>
   <script type="module" src="/src/main.jsx"></script>
 </body>

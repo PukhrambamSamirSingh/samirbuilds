@@ -174,7 +174,7 @@ const NoteSingle = () => {
             <div>
                 <Navbar />
 
-                <main className='max-w-4xl mx-auto w-full px-4 sm:px-6 md:px-8 pt-6 md:pt-10 pb-8 md:pb-14'>
+                <main className='max-w-5xl mx-auto w-full px-4 sm:px-6 md:px-8 pt-6 md:pt-10 pb-8 md:pb-14'>
                     {/* Top Navigation Bar */}
                     <div className='flex items-center justify-between gap-4 mb-6 flex-wrap'>
                         <Link

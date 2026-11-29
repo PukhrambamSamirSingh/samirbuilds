@@ -8,8 +8,8 @@ const Footer = () => {
     const dark = theme === 'dark'
 
     return (
-        <footer className={`w-full border-t py-5 md:py-6 text-sm transition-colors duration-300 ${dark ? 'bg-black border-zinc-900 text-gray-400' : 'bg-slate-50 border-slate-200 text-gray-600'}`}>
-            <div className='max-w-[1320px] mx-auto w-full px-4 sm:px-6 md:px-8 lg:px-8 flex flex-col md:flex-row justify-between items-center gap-4 text-center md:text-left'>
+        <footer className={`relative z-10 w-full border-t py-5 md:py-6 text-sm transition-colors duration-300 ${dark ? 'bg-black border-zinc-900 text-gray-400' : 'bg-slate-50 border-slate-200 text-gray-600'}`}>
+            <div className='max-w-[1520px] mx-auto w-full px-4 sm:px-6 md:px-10 lg:px-12 flex flex-col md:flex-row justify-between items-center gap-4 text-center md:text-left'>
                 <div>
                     <Link
                         to="/"

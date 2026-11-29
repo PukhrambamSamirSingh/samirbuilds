@@ -326,7 +326,7 @@ const AdminDashboard = () => {
             <div>
                 <Navbar />
 
-                <main className='max-w-[1340px] mx-auto w-full px-4 sm:px-6 md:px-8 pt-8 pb-14'>
+                <main className='max-w-[1520px] mx-auto w-full px-4 sm:px-6 md:px-10 lg:px-12 pt-8 pb-14'>
                     {!authenticated ? (
                         /* ══════════════════════════════════════════════
                            SECURITY GATEWAY: UN-AUTHENTICATED ADMIN LOGIN

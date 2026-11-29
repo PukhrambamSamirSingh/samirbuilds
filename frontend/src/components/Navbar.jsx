@@ -8,7 +8,7 @@ import { useTheme } from '../context/ThemeContext'
 import Search from './Search'
 import logo from '../assets/samir_builds_logo.png'
 
-const Navbar = () => {
+const Navbar = ({ transparent = false }) => {
     const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
     const [toggleSearch, setToggleSearch] = useState(false)
     const [scrolled, setScrolled] = useState(false)
@@ -88,11 +88,15 @@ const Navbar = () => {
     return (
         <>
             <header className={`sticky top-0 z-50 w-full py-4 sm:py-5 md:py-6 transition-all duration-200 ${
-                isDark
-                    ? scrolled ? 'bg-black/80 text-white backdrop-blur-md shadow-md border-b border-white/10' : 'bg-black text-white border-b border-transparent'
-                    : scrolled ? 'bg-slate-50/80 text-gray-900 backdrop-blur-md shadow-xs border-b border-slate-200/60' : 'bg-slate-50 text-gray-900 border-b border-transparent'
+                transparent
+                    ? isDark
+                        ? scrolled ? 'bg-black/45 text-white backdrop-blur-md shadow-md border-b border-white/10' : 'bg-transparent text-white border-b border-transparent'
+                        : scrolled ? 'bg-slate-50/55 text-gray-900 backdrop-blur-md shadow-xs border-b border-slate-200/60' : 'bg-transparent text-gray-900 border-b border-transparent'
+                    : isDark
+                        ? scrolled ? 'bg-black/80 text-white backdrop-blur-md shadow-md border-b border-white/10' : 'bg-black text-white border-b border-transparent'
+                        : scrolled ? 'bg-slate-50/80 text-gray-900 backdrop-blur-md shadow-xs border-b border-slate-200/60' : 'bg-slate-50 text-gray-900 border-b border-transparent'
             }`}>
-                <nav className="mx-auto flex max-w-[1320px] w-full items-center justify-between px-4 sm:px-6 md:px-8 lg:px-8">
+                <nav className="mx-auto flex max-w-[1520px] w-full items-center justify-between px-4 sm:px-6 md:px-10 lg:px-12">
                     {/* Left: Brand */}
                     <Link to="/" className="flex items-center group select-none py-1" aria-label="Samir Builds Home">
                         <img

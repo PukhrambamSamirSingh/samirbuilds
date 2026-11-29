@@ -128,7 +128,7 @@ const Experience = () => {
             <div>
                 <Navbar />
 
-                <main className='max-w-[1320px] mx-auto w-full px-4 sm:px-6 md:px-8 lg:px-8 pt-6 md:pt-10 pb-14 md:pb-20 flex flex-col gap-12 sm:gap-16 md:gap-20'>
+                <main className='max-w-[1520px] mx-auto w-full px-4 sm:px-6 md:px-10 lg:px-12 pt-6 md:pt-10 pb-14 md:pb-20 flex flex-col gap-12 sm:gap-16 md:gap-20'>
                     {/* ── Section 1: Introduction ── */}
                     <section className='flex flex-col items-center text-center'>
                         <p

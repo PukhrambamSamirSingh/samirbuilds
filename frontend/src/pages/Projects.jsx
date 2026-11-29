@@ -12,7 +12,7 @@ const Projects = () => {
         <div className={`min-h-screen ${isDark ? 'bg-black text-white' : 'bg-slate-50 text-gray-900'} flex flex-col justify-between transition-colors duration-300 font-sans`}>
             <div>
                 <Navbar />
-                <main className='max-w-[1320px] mx-auto w-full px-4 sm:px-6 md:px-8 lg:px-8 pt-6 md:pt-10 pb-12 md:pb-16 flex flex-col gap-10'>
+                <main className='max-w-[1520px] mx-auto w-full px-4 sm:px-6 md:px-10 lg:px-12 pt-6 md:pt-10 pb-12 md:pb-16 flex flex-col gap-10'>
                     {/* Header */}
                     <div>
                         <h1 className={`text-3xl sm:text-5xl font-extrabold mb-4 border-b ${isDark ? 'border-gray-800 text-white' : 'border-gray-200 text-gray-900'} pb-4`}>

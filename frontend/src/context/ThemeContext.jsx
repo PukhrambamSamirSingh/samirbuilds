@@ -8,13 +8,13 @@ export const ThemeProvider = ({ children }) => {
       const userSet = localStorage.getItem('theme_user_set')
       if (userSet === 'true') {
         const saved = localStorage.getItem('theme')
-        return saved === 'dark' ? 'dark' : 'light'
+        return saved === 'light' ? 'light' : 'dark'
       }
-      // Default to light for all visitors
-      localStorage.setItem('theme', 'light')
-      return 'light'
+      // Default to dark for all visitors
+      localStorage.setItem('theme', 'dark')
+      return 'dark'
     } catch {
-      return 'light'
+      return 'dark'
     }
   })
 
