@@ -82,6 +82,14 @@ const Home = () => {
                 {/* Animation Cards Grid Below on Normal Dark / Light Background */}
                 <main className="px-4 sm:px-6 md:px-10 lg:px-12 pt-8 md:pt-12 pb-12 md:pb-16 max-w-[1520px] mx-auto w-full flex-1 flex flex-col justify-start">
                     <section className="w-full min-w-0">
+                        <div className="flex flex-col items-start text-left mb-8 sm:mb-10">
+                            <h2 className={`heading-render-format text-[1.75rem] sm:text-[2.25rem] md:text-[2.75rem] leading-[1.12] mb-3 ${isDark ? 'text-white' : 'text-[#111111]'}`}>
+                                Behind the Complexity: Simplified Animations
+                            </h2>
+                            <p className={`subtext-render max-w-2xl ${isDark ? 'text-zinc-400' : 'text-neutral-600'}`}>
+                                Illustrative animations designed to simplify complex concepts. Real-world models use much more sophisticated techniques and computations.
+                            </p>
+                        </div>
                         <InteractiveMLPlayground embedded={true} />
                     </section>
                 </main>

@@ -4,10 +4,55 @@ import { useCrispDpr } from "../utils/display";
 import "./InteractiveMLPlayground.css";
 
 const lessons = [
-  { id: "descent-2d", title: "Gradient descent · 2D" },
-  { id: "descent-3d", title: "Gradient descent · 3D" },
-  { id: "backprop", title: "Backpropagation" },
+  {
+    id: "descent-2d",
+    title: "Gradient Descent",
+    subtitle: "See how the model finds the best solution",
+  },
+  {
+    id: "descent-3d",
+    title: "3D Surface Plot",
+    subtitle: "Explore loss landscape in 3D",
+  },
+  {
+    id: "backprop",
+    title: "Backpropagation",
+    subtitle: "See how gradients flow through nodes",
+  },
 ];
+
+function LessonHeaderIcon({ id }) {
+  if (id === "descent-2d") {
+    return (
+      <svg viewBox="0 0 24 24" className="w-6 h-6" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M4 4v16h16" />
+        <path d="M7 15.5l4-4 3 2.5 5-6.5" />
+        <circle cx="11" cy="11.5" r="1.3" fill="currentColor" stroke="none" />
+        <circle cx="14" cy="14" r="1.3" fill="currentColor" stroke="none" />
+        <circle cx="19" cy="7.5" r="1.3" fill="currentColor" stroke="none" />
+      </svg>
+    );
+  }
+  if (id === "descent-3d") {
+    return (
+      <svg viewBox="0 0 24 24" className="w-6 h-6" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M12 2.5L20 7v10l-8 4.5L4 17V7z" />
+        <path d="M12 12L20 7" />
+        <path d="M12 12v9.5" />
+        <path d="M12 12L4 7" />
+      </svg>
+    );
+  }
+  return (
+    <svg viewBox="0 0 24 24" className="w-6 h-6" fill="none" stroke="currentColor" strokeWidth="1.85" strokeLinecap="round" strokeLinejoin="round">
+      <rect x="9.5" y="3.5" width="5" height="4" rx="1" />
+      <rect x="4" y="16" width="5" height="4" rx="1" />
+      <rect x="15" y="16" width="5" height="4" rx="1" />
+      <path d="M12 7.5V12" />
+      <path d="M6.5 16v-2.2a1.8 1.8 0 0 1 1.8-1.8h7.4a1.8 1.8 0 0 1 1.8 1.8V16" />
+    </svg>
+  );
+}
 
 const ANIMATION_PALETTES = {
   dark: {
@@ -55,6 +100,8 @@ const ANIMATION_PALETTES = {
     gd3dContourAlpha: 0.85,
     gd3dPathStroke: "#0b0f17",
     gd3dPathHalo: "rgba(255, 255, 255, 0.72)",
+    gd3dAxis: "rgba(148, 163, 184, 0.72)",
+    gd3dAxisLabel: "#cbd5e1",
   },
   light: {
     green: "#15803d",
@@ -98,6 +145,8 @@ const ANIMATION_PALETTES = {
     gd3dContourAlpha: 0.72,
     gd3dPathStroke: "#111827",
     gd3dPathHalo: "rgba(255, 255, 255, 0.45)",
+    gd3dAxis: "rgba(51, 65, 85, 0.65)",
+    gd3dAxisLabel: "#1e293b",
   },
 };
 
@@ -173,6 +222,15 @@ export default function InteractiveMLPlayground({ embedded = false }) {
       <section className="mlp-cards-grid" aria-label="Interactive machine learning visualizations">
         {lessonCards.map((card) => (
           <article key={card.id} className="mlp-grid-card mlp-grid-card-stage">
+            <header className="mlp-card-header">
+              <div className="mlp-card-icon" aria-hidden="true">
+                <LessonHeaderIcon id={card.id} />
+              </div>
+              <div className="mlp-card-titles">
+                <h3 className="mlp-card-title">{card.title}</h3>
+                <p className="mlp-card-sub">{card.subtitle}</p>
+              </div>
+            </header>
             <div className="mlp-card-body">
               {card.content}
             </div>
@@ -696,7 +754,49 @@ function buildLandscapeScene3D() {
   const [uEnd, vEnd] = ctrl[ctrl.length - 2];
   curvePts.push(project(uEnd, vEnd, surfaceZ3D(uEnd, vEnd) + 0.055));
 
-  return { width, height, quads, floorQuad, contourLevels, curvePts };
+  // Connected 3D coordinate triad (L, θ₂, θ₁) framing the contour base & surface
+  const pad = 0.12;
+  const axMinU = minU - pad;
+  const axMaxU = maxU + pad;
+  const axMinV = minV - pad;
+  const axMaxV = maxV + pad;
+  const unitOut = (p0, p1) => {
+    const len = Math.hypot(p1.x - p0.x, p1.y - p0.y) || 1;
+    return { x: (p1.x - p0.x) / len, y: (p1.y - p0.y) / len };
+  };
+
+  const lEnd = project(axMinU, axMinV, 2.95);
+  const axes3D = [
+    {
+      start: project(axMinU, axMinV, contourZ),
+      end: lEnd,
+      ticks: [-1.0, 0.0, 1.0, 2.0].map((z) => project(axMinU, axMinV, z)),
+      tickDir: { x: -1, y: 0 },
+      labelPos: { x: lEnd.x - 16, y: lEnd.y + 8 },
+      base: "L",
+      sub: "",
+    },
+    {
+      start: project(axMinU, axMinV, contourZ),
+      end: project(axMaxU, axMinV, contourZ),
+      ticks: [-1.5, -0.75, 0, 0.75, 1.5].map((u) => project(u, axMinV, contourZ)),
+      tickDir: unitOut(project(0, axMinV, contourZ), project(0, axMinV - 0.4, contourZ)),
+      labelPos: project(-0.1, minV - 0.62, contourZ),
+      base: "θ",
+      sub: "2",
+    },
+    {
+      start: project(axMaxU, axMinV, contourZ),
+      end: project(axMaxU, axMaxV, contourZ),
+      ticks: [-1.5, -0.75, 0, 0.75, 1.5].map((v) => project(axMaxU, v, contourZ)),
+      tickDir: unitOut(project(axMaxU, 0, contourZ), project(axMaxU + 0.4, 0, contourZ)),
+      labelPos: project(maxU + 0.62, 0.1, contourZ),
+      base: "θ",
+      sub: "1",
+    },
+  ];
+
+  return { width, height, quads, floorQuad, contourLevels, curvePts, axes3D };
 }
 
 // Precomputed 2D plot geometry so animation frames avoid regenerating parabola path strings
@@ -734,6 +834,60 @@ function buildCurve2D() {
 
 const CURVE_2D_PATH = buildCurve2D();
 
+function drawAxis3D(ctx, axis, axisColor, labelColor) {
+  const { start, end, ticks, tickDir, labelPos, base, sub } = axis;
+  const dx = end.x - start.x;
+  const dy = end.y - start.y;
+  const angle = Math.atan2(dy, dx);
+  const arrowLen = 6.5;
+
+  ctx.save();
+  ctx.strokeStyle = axisColor;
+  ctx.fillStyle = axisColor;
+  ctx.lineWidth = 1.25;
+  ctx.lineCap = "round";
+
+  // Main axis stem
+  ctx.beginPath();
+  ctx.moveTo(start.x, start.y);
+  ctx.lineTo(end.x, end.y);
+
+  // Tick marks
+  for (const pt of ticks) {
+    ctx.moveTo(pt.x, pt.y);
+    ctx.lineTo(pt.x + tickDir.x * 4.8, pt.y + tickDir.y * 4.8);
+  }
+  ctx.stroke();
+
+  // Sharp arrowhead at axis end
+  ctx.beginPath();
+  ctx.moveTo(end.x, end.y);
+  ctx.lineTo(
+    end.x - arrowLen * Math.cos(angle - Math.PI / 6.5),
+    end.y - arrowLen * Math.sin(angle - Math.PI / 6.5)
+  );
+  ctx.lineTo(
+    end.x - arrowLen * Math.cos(angle + Math.PI / 6.5),
+    end.y - arrowLen * Math.sin(angle + Math.PI / 6.5)
+  );
+  ctx.closePath();
+  ctx.fill();
+
+  // Axis symbol (with crisp explicit subscript rendering for θ₁ / θ₂)
+  ctx.fillStyle = labelColor;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.font = "italic 16px Georgia, 'Times New Roman', serif";
+  if (sub) {
+    ctx.fillText(base, labelPos.x - 3, labelPos.y);
+    ctx.font = "600 10.5px 'Inter', -apple-system, sans-serif";
+    ctx.fillText(sub, labelPos.x + 5.5, labelPos.y + 5.5);
+  } else {
+    ctx.fillText(base, labelPos.x, labelPos.y);
+  }
+  ctx.restore();
+}
+
 // -------------------------------------------------------------
 // Lesson 01 & 02: Gradient Descent Animated Simulation (2D or 3D Surface)
 // -------------------------------------------------------------
@@ -756,7 +910,7 @@ function GradientDescentVideoAnimation({ mode = "2d", isLight = false }) {
   useEffect(() => {
     if (dimMode !== "3d" || !scene3D || typeof document === "undefined") return;
 
-    const { width, height, quads, floorQuad, contourLevels } = scene3D;
+    const { width, height, quads, floorQuad, contourLevels, axes3D } = scene3D;
     const dpr = canvasDpr;
 
     const offscreen = cachedSurfaceRef.current || document.createElement("canvas");
@@ -798,6 +952,11 @@ function GradientDescentVideoAnimation({ mode = "2d", isLight = false }) {
       octx.stroke();
     }
     octx.restore();
+
+    // 1.5. 3D Coordinate Axes (L, θ₂, θ₁)
+    for (const axis of axes3D) {
+      drawAxis3D(octx, axis, p.gd3dAxis, p.gd3dAxisLabel);
+    }
 
     // 2. Jet Rainbow Surface Quads + Fine Wireframe Mesh
     octx.save();

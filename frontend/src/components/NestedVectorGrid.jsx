@@ -36,6 +36,27 @@ function buildNestedGridPaths(width, height, cellSize) {
   }
 }
 
+function getTextSoftenBackground(textSoften, isDark, isMobile) {
+  if (!textSoften || textSoften === 'none') return undefined
+  const bgRgb = isDark ? '0, 0, 0' : '248, 250, 252'
+
+  if (textSoften === 'center') {
+    return `radial-gradient(ellipse 84% 52% at 50% 49%, rgba(${bgRgb}, 0.64) 0%, rgba(${bgRgb}, 0.42) 52%, rgba(${bgRgb}, 0) 88%)`
+  }
+
+  if (textSoften === 'about') {
+    if (isMobile) {
+      return `radial-gradient(ellipse 86% 72% at 50% 48%, rgba(${bgRgb}, 0.62) 0%, rgba(${bgRgb}, 0.40) 48%, rgba(${bgRgb}, 0) 88%)`
+    }
+    return [
+      `radial-gradient(ellipse 46% 26% at 50% 13%, rgba(${bgRgb}, 0.60) 0%, rgba(${bgRgb}, 0.32) 55%, rgba(${bgRgb}, 0) 100%)`,
+      `radial-gradient(ellipse 58% 62% at 62% 58%, rgba(${bgRgb}, 0.62) 0%, rgba(${bgRgb}, 0.42) 52%, rgba(${bgRgb}, 0) 88%)`,
+    ].join(', ')
+  }
+
+  return undefined
+}
+
 /**
  * Pure vector 8x8 nested SVG grid so zoom/pinch-zoom never triggers raster mask blurring.
  */
@@ -44,11 +65,13 @@ function NestedVectorGrid({
   cellSize = 48,
   mobileCellSize,
   minorOpacity,
+  textSoften = 'none',
   className = 'absolute inset-0 overflow-hidden pointer-events-none',
   style,
 }) {
   const gradId = useId()
   const containerRef = useRef(null)
+  const needsCompactListener = Boolean(mobileCellSize || textSoften === 'about')
   const [isMobile, setIsMobile] = useState(() =>
     typeof window !== 'undefined' ? window.matchMedia('(max-width: 767px)').matches : false
   )
@@ -60,12 +83,12 @@ function NestedVectorGrid({
   )
 
   useEffect(() => {
-    if (typeof window === 'undefined' || !mobileCellSize) return undefined
+    if (typeof window === 'undefined' || !needsCompactListener) return undefined
     const compactQuery = window.matchMedia('(max-width: 767px)')
     const onCompactChange = (e) => setIsMobile(e.matches)
     compactQuery.addEventListener('change', onCompactChange)
     return () => compactQuery.removeEventListener('change', onCompactChange)
-  }, [mobileCellSize])
+  }, [needsCompactListener])
 
   useEffect(() => {
     const el = containerRef.current
@@ -97,20 +120,21 @@ function NestedVectorGrid({
     [size.width, size.height, activeCellSize]
   )
 
-  const resolvedMinorOpacity = minorOpacity ?? (isDark ? 0.40 : 0.34)
+  const resolvedMinorOpacity = minorOpacity ?? (isDark ? 0.36 : 0.30)
+  const textSoftenBackground = getTextSoftenBackground(textSoften, isDark, isMobile)
 
   const stops = isDark
     ? [
-        { offset: '0%', color: '#7db6f6', opacity: 0.21 },
-        { offset: '32%', color: '#f6d466', opacity: 0.19 },
-        { offset: '64%', color: '#f69a5c', opacity: 0.20 },
-        { offset: '100%', color: '#68c2f2', opacity: 0.21 },
+        { offset: '0%', color: '#7db6f6', opacity: 0.18 },
+        { offset: '32%', color: '#f6d466', opacity: 0.16 },
+        { offset: '64%', color: '#f69a5c', opacity: 0.17 },
+        { offset: '100%', color: '#68c2f2', opacity: 0.18 },
       ]
     : [
-        { offset: '0%', color: '#2563eb', opacity: 0.14 },
-        { offset: '32%', color: '#ca8a04', opacity: 0.13 },
-        { offset: '64%', color: '#ea580c', opacity: 0.13 },
-        { offset: '100%', color: '#0284c7', opacity: 0.14 },
+        { offset: '0%', color: '#2563eb', opacity: 0.12 },
+        { offset: '32%', color: '#ca8a04', opacity: 0.11 },
+        { offset: '64%', color: '#ea580c', opacity: 0.11 },
+        { offset: '100%', color: '#0284c7', opacity: 0.12 },
       ]
 
   return (
@@ -154,6 +178,12 @@ function NestedVectorGrid({
           fill="none"
         />
       </svg>
+      {textSoftenBackground && (
+        <div
+          className="absolute inset-0 pointer-events-none"
+          style={{ backgroundImage: textSoftenBackground }}
+        />
+      )}
     </div>
   )
 }

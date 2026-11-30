@@ -92,34 +92,27 @@ const About = () => {
             ref={rootRef}
             className={`relative min-h-screen ${isDark ? 'bg-black text-white' : 'bg-slate-50 text-gray-900'} flex flex-col justify-between transition-colors duration-300 font-sans`}
         >
-            {/* 3D particle flow behind Navbar and Author Section */}
-            <ParticleBackground
-                isDark={isDark}
-                className='absolute top-0 left-0 right-0 z-0'
-                style={{ height: backdropHeight ? `${backdropHeight}px` : '100vh' }}
-            />
-
-            {/* Pure vector 8x8 nested grid (64px outer boxes) in soft bluish, yellowish & orangish tones */}
+            {/* Pure vector 8x8 nested grid behind particles so grid softens over text without dulling particles */}
             <div
                 aria-hidden='true'
-                className='pointer-events-none absolute top-0 left-0 right-0 z-[1] overflow-hidden'
+                className='pointer-events-none absolute top-0 left-0 right-0 z-0 overflow-hidden'
                 style={{ height: backdropHeight ? `${backdropHeight}px` : '100vh' }}
             >
                 <NestedVectorGrid
                     isDark={isDark}
                     cellSize={64}
                     mobileCellSize={48}
-                    minorOpacity={isDark ? 0.40 : 0.34}
-                />
-                <div
-                    className='absolute inset-x-0 bottom-0 h-28 pointer-events-none transition-colors duration-300'
-                    style={{
-                        background: isDark
-                            ? 'linear-gradient(to bottom, rgba(0, 0, 0, 0) 0%, #000000 100%)'
-                            : 'linear-gradient(to bottom, rgba(248, 250, 252, 0) 0%, #f8fafc 100%)',
-                    }}
+                    minorOpacity={isDark ? 0.36 : 0.30}
+                    textSoften='about'
                 />
             </div>
+
+            {/* 3D particle flow above the grid and behind Navbar + Author Section */}
+            <ParticleBackground
+                isDark={isDark}
+                className='absolute top-0 left-0 right-0 z-[1]'
+                style={{ height: backdropHeight ? `${backdropHeight}px` : '100vh' }}
+            />
 
             <div className='relative z-10'>
                 <Navbar transparent={true} />

@@ -1,7 +1,7 @@
-import React from 'react'
 import { Link } from 'react-router-dom'
 import { FaGithub, FaLinkedin } from 'react-icons/fa'
 import { useTheme } from '../context/ThemeContext'
+import BrandLogo from './BrandLogo'
 
 const Footer = () => {
     const { theme } = useTheme()
@@ -10,17 +10,16 @@ const Footer = () => {
     return (
         <footer className={`relative z-10 w-full border-t py-5 md:py-6 text-sm transition-colors duration-300 ${dark ? 'bg-black border-zinc-900 text-gray-400' : 'bg-slate-50 border-slate-200 text-gray-600'}`}>
             <div className='max-w-[1520px] mx-auto w-full px-4 sm:px-6 md:px-10 lg:px-12 flex flex-col md:flex-row justify-between items-center gap-4 text-center md:text-left'>
-                <div>
+                <div className='flex flex-col items-center md:items-start'>
                     <Link
                         to="/"
-                        className={`font-bold text-sm sm:text-[15px] transition-colors duration-200 inline-block cursor-pointer ${
-                            dark ? 'text-white hover:text-blue-400' : 'text-gray-900 hover:text-blue-600'
-                        }`}
+                        className="inline-flex items-center transition-opacity duration-200 hover:opacity-90 cursor-pointer"
                         title="Samir Builds Home"
+                        aria-label="Samir Builds Home"
                     >
-                        Samir Builds
+                        <BrandLogo isDark={dark} size="sm" />
                     </Link>
-                    <p className={`text-xs mt-0.5 ${dark ? 'text-zinc-400' : 'text-gray-600'}`}>
+                    <p className={`text-xs mt-1.5 ${dark ? 'text-zinc-400' : 'text-gray-600'}`}>
                         Sharing ideas, projects, and insights.
                     </p>
                 </div>

@@ -6,7 +6,7 @@ import { FiSun, FiMoon, FiLogOut, FiUser, FiShield } from 'react-icons/fi'
 import { isAdminAuthenticated } from '../utils/authUtils'
 import { useTheme } from '../context/ThemeContext'
 import Search from './Search'
-import logo from '../assets/samir_builds_logo.png'
+import BrandLogo from './BrandLogo'
 
 const Navbar = ({ transparent = false }) => {
     const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
@@ -98,14 +98,8 @@ const Navbar = ({ transparent = false }) => {
             }`}>
                 <nav className="mx-auto flex max-w-[1520px] w-full items-center justify-between px-4 sm:px-6 md:px-10 lg:px-12">
                     {/* Left: Brand */}
-                    <Link to="/" className="flex items-center group select-none py-1" aria-label="Samir Builds Home">
-                        <img
-                            src={logo}
-                            alt="Samir Builds Logo"
-                            className={`h-7.5 sm:h-8 md:h-8.5 w-auto object-contain group-hover:opacity-90 transition-opacity ${
-                                isDark ? 'brightness-110 drop-shadow-[0_0_10px_rgba(255,255,255,0.18)]' : ''
-                            }`}
-                        />
+                    <Link to="/" className="flex items-center group select-none py-1 transition-opacity hover:opacity-90" aria-label="Samir Builds Home">
+                        <BrandLogo isDark={isDark} />
                     </Link>
 
                     {/* Center: Compact Navigation Links for Desktop */}
@@ -236,15 +230,10 @@ const Navbar = ({ transparent = false }) => {
                             <Link
                                 to="/"
                                 onClick={() => setMobileMenuOpen(false)}
-                                className="flex items-center select-none"
+                                className="flex items-center select-none transition-opacity hover:opacity-90"
+                                aria-label="Samir Builds Home"
                             >
-                                <img
-                                    src={logo}
-                                    alt="Samir Builds Logo"
-                                    className={`h-8 w-auto object-contain ${
-                                        isDark ? 'brightness-110 drop-shadow-[0_0_10px_rgba(255,255,255,0.18)]' : ''
-                                    }`}
-                                />
+                                <BrandLogo isDark={isDark} />
                             </Link>
                             <button
                                 type="button"
