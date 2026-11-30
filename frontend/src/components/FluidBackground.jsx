@@ -393,7 +393,7 @@ const FluidBackground = ({ isDark = true, className = 'fixed inset-0 z-0' }) => 
         <NestedVectorGrid
           isDark={isDark}
           cellSize={48}
-          minorOpacity={isDark ? 0.38 : 0.34}
+          minorOpacity={isDark ? 0.40 : 0.34}
         />
       ) : (
         /* Real-time Full HD 3D wireframe terrain grid on desktop */

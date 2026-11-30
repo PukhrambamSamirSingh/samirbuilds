@@ -108,7 +108,8 @@ const About = () => {
                 <NestedVectorGrid
                     isDark={isDark}
                     cellSize={64}
-                    minorOpacity={isDark ? 0.42 : 0.34}
+                    mobileCellSize={48}
+                    minorOpacity={isDark ? 0.40 : 0.34}
                 />
                 <div
                     className='absolute inset-x-0 bottom-0 h-28 pointer-events-none transition-colors duration-300'

@@ -42,15 +42,30 @@ function buildNestedGridPaths(width, height, cellSize) {
 function NestedVectorGrid({
   isDark = true,
   cellSize = 48,
+  mobileCellSize,
   minorOpacity,
   className = 'absolute inset-0 overflow-hidden pointer-events-none',
   style,
 }) {
   const gradId = useId()
   const containerRef = useRef(null)
-  const [size, setSize] = useState(() =>
-    cellSize <= 48 ? { width: 480, height: 920 } : { width: 1440, height: 900 }
+  const [isMobile, setIsMobile] = useState(() =>
+    typeof window !== 'undefined' ? window.matchMedia('(max-width: 767px)').matches : false
   )
+
+  const activeCellSize = isMobile && mobileCellSize ? mobileCellSize : cellSize
+
+  const [size, setSize] = useState(() =>
+    activeCellSize <= 48 ? { width: 480, height: 920 } : { width: 1440, height: 900 }
+  )
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || !mobileCellSize) return undefined
+    const compactQuery = window.matchMedia('(max-width: 767px)')
+    const onCompactChange = (e) => setIsMobile(e.matches)
+    compactQuery.addEventListener('change', onCompactChange)
+    return () => compactQuery.removeEventListener('change', onCompactChange)
+  }, [mobileCellSize])
 
   useEffect(() => {
     const el = containerRef.current
@@ -78,8 +93,8 @@ function NestedVectorGrid({
   }, [])
 
   const { majorPath, minorPath } = useMemo(
-    () => buildNestedGridPaths(size.width, size.height, cellSize),
-    [size.width, size.height, cellSize]
+    () => buildNestedGridPaths(size.width, size.height, activeCellSize),
+    [size.width, size.height, activeCellSize]
   )
 
   const resolvedMinorOpacity = minorOpacity ?? (isDark ? 0.40 : 0.34)
@@ -104,7 +119,7 @@ function NestedVectorGrid({
         width="100%"
         height="100%"
         className="block w-full h-full"
-        shapeRendering="geometricPrecision"
+        shapeRendering="crispEdges"
       >
         <defs>
           <linearGradient
